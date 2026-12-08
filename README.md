@@ -4,6 +4,7 @@ Flutter로 만든 Project I(프로젝트아이) 비공식 팬앱(`../honeyz_fana
 
 - Expo SDK 58 · Expo Router · TypeScript
 - 상태 관리: Zustand (설정은 AsyncStorage에 저장)
+- 서버 데이터: TanStack Query (라이브 현황 2분 폴링, 앱이 보일 때만)
 - Android 패키지명: `com.devkim.projecti_rn` (출시된 앱과 나란히 설치 가능)
 
 ## 실행
@@ -26,8 +27,11 @@ npm test
 
 | 경로 | 내용 |
 |---|---|
-| `src/app/` | 화면(파일 = 경로). `index` 진입 분기, `group-select`, `(tabs)/` 하단 탭 |
-| `src/model/` | 그룹 등 도메인 모델 |
+| `src/app/` | 화면(파일 = 경로). `index` 진입 분기, `group-select`, `(tabs)/` 하단 탭, `live` 통합 LIVE |
+| `src/model/` | 그룹·멤버 카탈로그·라이브 상태와 폴링 결과 병합 (순수 함수) |
+| `src/services/` | 외부 API 호출 (`chzzk.ts` 치지직 라이브 상태) |
+| `src/query/` | TanStack Query 훅 (폴링 주기·앱 포커스 연결) |
+| `src/utils/` | 날짜·숫자 표기, 외부 링크 열기 |
 | `src/store/` | 기기에 저장되는 설정 (선택한 그룹·테마 모드) |
 | `src/theme/` | 색·테마 모드 |
 | `src/components/` | 공용 컴포넌트 |
@@ -35,7 +39,7 @@ npm test
 ## 진행 단계
 
 1. [x] 뼈대 · 그룹 선택 · 하단 탭 · 테마 전환
-2. [ ] 통합 LIVE (치지직 폴링)
+2. [x] 통합 LIVE (치지직 폴링)
 3. [ ] 멤버 · 프로필 · 스케줄 (Firestore)
 4. [ ] YouTube 탭 · 차트
 5. [ ] 푸시 알림

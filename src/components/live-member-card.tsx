@@ -1,0 +1,147 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Image } from 'expo-image';
+import type { ComponentProps } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { GROUPS } from '@/model/group';
+import type { LiveMemberEntry } from '@/model/live-poll';
+import { uptimeText, viewerCountText } from '@/model/live-status';
+import { PROFILE_IMAGES } from '@/model/member-images';
+import { AppColors, groupColor, groupInk } from '@/theme/colors';
+import { useAppColors } from '@/theme/use-app-colors';
+
+type IconName = ComponentProps<typeof MaterialIcons>['name'];
+
+/**
+ * 통합 LIVE 화면의 카드. 그룹 배지로 소속을 구분하고 시청자 수·경과 시간·방송 제목을 보여준다.
+ * (썸네일은 서버 집계에만 있어 Firestore를 붙이는 3단계에서 넣는다.)
+ */
+export function LiveMemberCard({ entry, onPress }: { entry: LiveMemberEntry; onPress: () => void }) {
+  const colors = useAppColors();
+  const { member, status } = entry;
+  const brand = groupColor(member.group);
+  const viewers = viewerCountText(status);
+  const uptime = uptimeText(status);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${member.name} 방송 치지직에서 보기`}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.card,
+        {
+          backgroundColor: colors.surface,
+          borderColor: `${AppColors.live}3C`,
+          boxShadow: `0 5 14 0 ${AppColors.live}14`,
+          opacity: pressed ? 0.85 : 1,
+        },
+      ]}>
+      <View style={styles.header}>
+        <View style={styles.avatarRing}>
+          <Image
+            source={PROFILE_IMAGES[member.key]}
+            contentFit="cover"
+            style={[styles.avatar, { backgroundColor: `${brand}1E` }]}
+          />
+        </View>
+        <View style={styles.headerText}>
+          <Text numberOfLines={1} style={[styles.name, { color: colors.textMain }]}>
+            {member.name}
+          </Text>
+          {/* 그룹 배지는 이름과 같은 줄에 두면 글꼴을 키웠을 때 이름이 잘려서 카테고리 줄에 둔다. */}
+          <View style={styles.metaRow}>
+            <View style={[styles.groupBadge, { backgroundColor: `${brand}28` }]}>
+              <Text
+                style={[styles.groupBadgeText, { color: groupInk(member.group, colors.isDark) }]}>
+                {GROUPS[member.group].label}
+              </Text>
+            </View>
+            {status.liveCategoryValue ? (
+              <Text numberOfLines={1} style={[styles.category, { color: colors.textFaint }]}>
+                {status.liveCategoryValue}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+        <View style={styles.liveBadge}>
+          <MaterialIcons name="circle" size={6} color="#FFFFFF" />
+          <Text style={styles.liveBadgeText}>LIVE</Text>
+        </View>
+      </View>
+
+      {status.liveTitle ? (
+        <Text numberOfLines={2} style={[styles.title, { color: colors.textMain }]}>
+          {status.liveTitle}
+        </Text>
+      ) : null}
+
+      {/* 한 줄에 다 들어가면 양 끝에 두고, 큰 글꼴·좁은 폭이면 다음 줄로 내린다. */}
+      <View style={styles.footer}>
+        <View style={styles.stats}>
+          {viewers ? <Stat icon="visibility" text={viewers} bold /> : null}
+          {uptime ? <Stat icon="schedule" text={uptime} /> : null}
+        </View>
+        <View style={styles.cta}>
+          <Text style={[styles.ctaText, { color: colors.textFaint }]}>치지직에서 보기</Text>
+          <MaterialIcons name="arrow-forward-ios" size={11} color={colors.textFaint} />
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+function Stat({ icon, text, bold }: { icon: IconName; text: string; bold?: boolean }) {
+  const colors = useAppColors();
+  return (
+    <View style={styles.stat}>
+      <MaterialIcons name={icon} size={14} color={colors.textFaint} />
+      <Text style={[styles.statText, { color: colors.textSub, fontWeight: bold ? '600' : '500' }]}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { marginBottom: 14, padding: 16, borderRadius: 20, borderWidth: 1.5 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  avatarRing: {
+    padding: 2,
+    borderRadius: 30,
+    borderWidth: 2,
+    borderColor: AppColors.live,
+  },
+  avatar: { width: 52, height: 52, borderRadius: 26 },
+  headerText: { flex: 1, gap: 4 },
+  name: { fontSize: 17, fontWeight: 'bold' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  groupBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  groupBadgeText: { fontSize: 10, fontWeight: '700' },
+  category: { flexShrink: 1, fontSize: 12, fontWeight: '500' },
+  liveBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    backgroundColor: AppColors.live,
+  },
+  liveBadgeText: { fontSize: 10, fontWeight: '800', letterSpacing: 1, color: '#FFFFFF' },
+  title: { marginTop: 12, fontSize: 14, fontWeight: '600', lineHeight: 20 },
+  footer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: 8,
+    rowGap: 4,
+    marginTop: 10,
+  },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4 },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  statText: { fontSize: 12 },
+  cta: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  ctaText: { fontSize: 11, fontWeight: '600' },
+});
