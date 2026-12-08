@@ -1,18 +1,41 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import Stack from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { useSettings } from '@/store/settings';
+import { useAppColors } from '@/theme/use-app-colors';
 
+// 저장된 설정(그룹·테마)을 읽을 때까지 스플래시를 유지한다.
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
+  const hydrated = useSettings((s) => s.hydrated);
+  const colors = useAppColors();
+
+  useEffect(() => {
+    if (hydrated) SplashScreen.hideAsync();
+  }, [hydrated]);
+
+  if (!hydrated) return null;
+
+  const base = colors.isDark ? DarkTheme : DefaultTheme;
+  const theme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: colors.bg,
+      card: colors.surface,
+      text: colors.textMain,
+      border: colors.divider,
+    },
+  };
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+    <ThemeProvider value={theme}>
+      <StatusBar style={colors.isDark ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false }} />
     </ThemeProvider>
   );
 }

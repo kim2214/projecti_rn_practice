@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "projecti_rn",
+    "name": "Project I RN",
     "slug": "projecti_rn",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -17,7 +17,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.devkim.projecti_rn"
     },
     "web": {
       "output": "server",
@@ -28,9 +29,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/images/projecti_logo.png",
+          "imageWidth": 160
         }
       ]
     ],
