@@ -23,6 +23,8 @@ export const AppColors = {
   live: '#FF3B30',
   favorite: '#FFB300',
   birthday: '#FFA000',
+  /** 생일색(호박색) 면 위의 글자. */
+  onBirthday: '#4A2C00',
 } as const;
 
 const BRAND: Record<GroupId, { color: string; onColor: string }> = {
