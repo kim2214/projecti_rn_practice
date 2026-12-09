@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>React Native 학습 노트</title>
+<style>
+@page { size: A4; margin: 12mm 13mm; }
+* { box-sizing: border-box; }
+body { font-family: "Noto Sans CJK KR", "NanumGothic", sans-serif; font-size: 8.8pt; line-height: 1.44; color: #1f2933; margin: 0; }
+h1 { font-size: 17pt; margin: 0 0 1mm; letter-spacing: -0.3pt; }
+.sub { color: #5b6672; font-size: 8.4pt; margin-bottom: 3mm; }
+h2 { font-size: 11.5pt; margin: 4mm 0 1.6mm; padding: 1mm 2.4mm; background: #1a3a4a; color: #fff; border-radius: 1.2mm; }
+h3 { font-size: 9.4pt; margin: 2.4mm 0 0.8mm; color: #d6336c; }
+p { margin: 0 0 1.4mm; }
+ul { margin: 0 0 1.4mm; padding-left: 4.2mm; }
+li { margin-bottom: 0.7mm; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 7.7pt; background: #f0f2f5; padding: 0 0.8mm; border-radius: 0.6mm; }
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 2mm; font-size: 8.2pt; }
+th, td { border: 0.2mm solid #cfd6dd; padding: 0.8mm 1.5mm; vertical-align: top; text-align: left; }
+th { background: #eef2f6; font-weight: 700; white-space: nowrap; }
+td:first-child { white-space: nowrap; font-weight: 600; }
+.cols { display: flex; gap: 5mm; }
+.cols > div { flex: 1; }
+.flow { display: flex; align-items: stretch; gap: 1.2mm; margin: 1.5mm 0 2mm; font-size: 8.1pt; }
+.flow div { flex: 1; border: 0.25mm solid #9fb0c0; border-radius: 1.2mm; padding: 1.2mm 1.6mm; background: #f7f9fb; }
+.flow div b { display: block; color: #1a3a4a; }
+.flow span { align-self: center; color: #8793a0; font-size: 10pt; }
+.note { background: #fff6e5; border-left: 0.9mm solid #ffb300; padding: 1.2mm 2.2mm; margin: 1.5mm 0; font-size: 8.2pt; }
+.good h3 { color: #1c7c54; } .bad h3 { color: #c0392b; }
+.page2 { break-before: page; }
+.foot { color: #7a8794; font-size: 7.4pt; margin-top: 2mm; border-top: 0.2mm solid #cfd6dd; padding-top: 1mm; }
+</style></head><body>
+
+<h1>React Native 학습 노트</h1>
+<div class="sub">Project I 팬앱(Flutter)을 React Native로 옮기며 정리 · 1~3단계(뼈대, 통합 LIVE, 멤버·프로필·스케줄) 기준 · 2026-12-09</div>
+
+<h2>1. React Native는 어떻게 동작하나</h2>
+<div class="flow">
+  <div><b>① 내가 쓰는 코드</b>TypeScript로 쓴 React 컴포넌트(<code>.tsx</code>). 화면을 "상태의 함수"로 선언한다.</div><span>→</span>
+  <div><b>② JS 엔진 (Hermes)</b>앱 안에서 JS를 실행한다. 컴포넌트를 돌려 "어떤 뷰가 어디에 있어야 하는지" 계산한다.</div><span>→</span>
+  <div><b>③ 렌더러 (Fabric)</b>계산 결과를 Android의 <b style="display:inline">진짜 네이티브 뷰</b>로 만든다. <code>&lt;Text&gt;</code>는 TextView 계열, <code>&lt;View&gt;</code>는 ViewGroup.</div><span>→</span>
+  <div><b>④ 네이티브 모듈</b>Firestore·파일·공유처럼 JS로 못 하는 일은 Kotlin 코드를 JSI로 직접 부른다.</div>
+</div>
+<ul>
+  <li><b>두 개의 스레드</b> — 앱 로직은 JS 스레드, 화면 그리기는 UI 스레드에서 돈다. JS가 바쁘면 터치 반응이 끊기므로, 손가락을 따라가야 하는 확대·이동은 <code>'worklet'</code>으로 표시해 UI 스레드에서 직접 돌린다 (<code>src/components/zoomable-image.tsx</code>).</li>
+  <li><b>개발 빌드 + Metro</b> — 기기에 깔리는 것은 네이티브 껍데기(개발 빌드)이고, JS는 PC의 Metro 서버(8081)에서 받아 온다. 그래서 <code>.tsx</code>를 고치면 재빌드 없이 바로 반영된다(Fast Refresh). 네이티브 모듈을 추가했을 때만 다시 빌드한다. 이 PC에서 첫 빌드는 약 8분, 이후는 1분 안쪽이었다.</li>
+  <li><b>Expo와 CNG</b> — <code>android/</code> 폴더를 손으로 고치지 않는다. <code>app.json</code>과 설정 플러그인이 빌드 때마다 네이티브 프로젝트를 새로 만들어 낸다(Continuous Native Generation). 패키지명, Firebase 설정 파일 위치, 권한이 모두 <code>app.json</code>에 있다.</li>
+</ul>
+
+<h2>2. 이 프로젝트는 어떻게 구성했나</h2>
+<table>
+  <tr><th>영역</th><th>선택</th><th>이 프로젝트에서 하는 일</th><th>원본 Flutter 대응</th></tr>
+  <tr><td>뼈대</td><td>Expo SDK 58 · RN 0.88 · React 19 · TypeScript 6</td><td>개발 빌드로 실행. 새 아키텍처(Fabric·JSI) 사용</td><td>Flutter SDK</td></tr>
+  <tr><td>화면 이동</td><td>Expo Router</td><td><code>src/app/</code>의 파일이 곧 경로. <code>(tabs)/</code>는 하단 탭, <code>live.tsx</code>·<code>member.tsx</code>는 그 위에 쌓이는 화면</td><td><code>go_router</code></td></tr>
+  <tr><td>기기에 남는 상태</td><td>Zustand + <code>persist</code> (AsyncStorage)</td><td>선택한 그룹·테마(<code>store/settings.ts</code>), 최애(<code>store/favorites.ts</code>). 값을 바꾸면 저장은 자동</td><td>GetX + SharedPreferences</td></tr>
+  <tr><td>서버에서 오는 상태</td><td>TanStack Query</td><td>라이브 현황 2분 폴링(<code>query/live.ts</code>), Firestore 조회와 재사용 시간(<code>query/firestore.ts</code>)</td><td>GetX 컨트롤러의 캐시·타이머</td></tr>
+  <tr><td>Firebase</td><td>React Native Firebase v27</td><td>Firestore <b>읽기만</b>. <code>services/firestore.ts</code>에 읽기 함수만 둔다</td><td><code>cloud_firestore</code></td></tr>
+  <tr><td>이미지·제스처</td><td>expo-image · gesture-handler 3 · reanimated 4</td><td>프로필·스케줄 이미지, 스케줄 핀치 확대</td><td><code>extended_image</code></td></tr>
+  <tr><td>저장·공유</td><td>expo-file-system · media-library · sharing</td><td>스케줄 이미지를 캐시에 받아 갤러리 저장·공유</td><td><code>gal</code>, <code>share_plus</code></td></tr>
+  <tr><td>검사</td><td>Jest(jest-expo) · ESLint · <code>tsc</code></td><td>테스트 73개(14개 파일). 커밋 전 세 가지를 모두 돌린다</td><td><code>flutter_test</code></td></tr>
+</table>
+<div class="cols">
+<div>
+<h3>상태를 둘로 나눈 이유</h3>
+<p>상태에는 성격이 다른 두 종류가 있다. <b>내 것</b>(테마, 최애)은 내가 바꾸는 대로가 정답이라 Zustand에 둔다. <b>남의 것</b>(방송 상태, 프로필)은 서버가 정답이고 내가 가진 것은 낡아 가는 사본이라, "얼마나 오래 믿을지·언제 다시 받을지"를 다루는 TanStack Query에 둔다. 원본은 두 가지를 모두 GetX 컨트롤러 하나가 맡았다.</p>
+</div>
+<div>
+<h3>코드를 나눈 층</h3>
+<p><code>model/</code> 순수 함수(파싱·정렬·병합, 네이티브 없이 테스트) → <code>services/</code> 바깥 호출(치지직, Firestore) → <code>query/</code>·<code>store/</code> 상태 → <code>app/</code>·<code>components/</code> 화면. 테스트는 거의 <code>model/</code>에 몰려 있고, 그래서 1초 안에 끝난다.</p>
+</div>
+</div>
+<div class="note"><b>직접 겪은 예</b> — 원본은 "2분 타이머, 백그라운드에서 멈춤, 돌아오면 즉시 갱신, 겹친 요청 합치기"를 컨트롤러에 손으로 구현했다. 여기서는 <code>refetchInterval</code> 한 줄과, 앱이 보이는지를 알려 주는 <code>AppState → focusManager</code> 연결(<code>useAppFocusForQueries</code>)로 같은 동작이 됐다. 기기에서 백그라운드 150초 동안 요청 0회, 복귀 시 1회를 확인했다.</div>
+
+<div class="page2">
+<h2>3. Flutter와 무엇이 다른가</h2>
+<table>
+  <tr><th>항목</th><th>Flutter (원본)</th><th>React Native (이 프로젝트)</th><th>옮기며 느낀 차이</th></tr>
+  <tr><td>화면을 그리는 주체</td><td>자체 엔진이 픽셀을 직접 그린다</td><td>OS의 네이티브 뷰를 조립한다</td><td>RN은 기기·OS 버전에 따라 겉모습과 동작이 달라질 수 있다. 내비게이션 바 문제가 그 예(4절)</td></tr>
+  <tr><td>언어와 타입</td><td>Dart. 타입이 실행 중에도 살아 있다 (<code>as String?</code>가 틀리면 예외)</td><td>TypeScript. 타입은 빌드 때만 있고 실행 중에는 사라진다</td><td>바깥에서 온 데이터는 직접 검사해야 한다. 그래서 <code>parseLiveStatus</code>가 타입이 어긋나면 던지도록 썼다</td></tr>
+  <tr><td>화면 작성</td><td>위젯을 중첩 (<code>Padding</code>, <code>Row</code>, <code>Expanded</code>)</td><td>JSX + 스타일 객체 (flexbox)</td><td>여백·정렬이 위젯이 아니라 스타일 속성이다. <code>Wrap</code>은 <code>flexWrap</code>, <code>Expanded</code>는 <code>flex: 1</code></td></tr>
+  <tr><td>다시 그리기</td><td><code>Obx</code>가 읽은 Rx 값이 바뀌면 그 부분만</td><td>상태·props가 바뀐 컴포넌트를 다시 실행. 같은 값이면 건너뛴다</td><td>데이터가 그대로면 카드가 안 그려져 "경과 시간"이 멈췄다. 갱신 시각을 따로 넘겨 고쳤다</td></tr>
+  <tr><td>화면 이동</td><td>경로 표를 코드로 선언, 객체는 <code>extra</code>로 전달</td><td>파일 위치가 경로, 값은 params(문자열)</td><td>화면 사이에 객체를 넘기지 않고 key만 넘긴 뒤 캐시에서 다시 읽는다</td></tr>
+  <tr><td>에셋</td><td>경로 문자열을 조합해도 된다</td><td><code>require('…')</code>는 빌드 때 고정된 문자열이어야 한다</td><td>멤버 key → 이미지 표를 따로 만들었다 (<code>model/member-images.ts</code>)</td></tr>
+  <tr><td>네이티브 설정</td><td><code>android/</code> 안의 파일을 직접 고친다</td><td><code>app.json</code> + 플러그인이 생성한다</td><td><code>google-services.json</code>도 <code>android/app/</code>이 아니라 루트에 두고 경로만 적는다</td></tr>
+  <tr><td>앱 생명주기</td><td><code>AppLifecycleListener</code></td><td><code>AppState</code></td><td>개념은 같다. RN에서는 라이브러리(<code>focusManager</code>)에 이어 주는 일까지가 내 몫</td></tr>
+  <tr><td>기본 제공 범위</td><td>위젯·내비게이션·애니메이션이 SDK 하나에</td><td>대부분 별도 라이브러리를 골라 붙인다</td><td>고를 것이 많고, 라이브러리끼리 버전을 맞춰야 한다 (<code>npx expo install</code>이 맞춰 준다)</td></tr>
+</table>
+
+<h2>4. 지금까지 본 장단점</h2>
+<div class="cols">
+<div class="good">
+<h3>좋았던 점</h3>
+<ul>
+  <li><b>서버 상태를 맡길 곳이 있다.</b> 원본 컨트롤러(전체 939줄)에 손으로 구현돼 있던 캐시 유효 시간·주기 갱신·중복 요청 합치기가 TanStack Query 설정으로 대체됐다. 쿼리 훅 두 파일은 합쳐 140줄이다.</li>
+  <li><b>순수 로직은 거의 그대로 옮겨진다.</b> 날짜 해석, 폴링 결과 병합, 생일 계산은 Dart 테스트를 Jest로 옮기며 같은 기대값으로 맞출 수 있었다.</li>
+  <li><b>고치고 보는 주기가 짧다.</b> JS만 바꾸면 기기에 바로 반영되고, 테스트 73개가 1초 안에 끝난다.</li>
+  <li><b>네이티브 설정이 한 파일에 모인다.</b> 패키지명·권한·Firebase 연결이 <code>app.json</code>에 있어 변경 이력이 읽기 쉽다.</li>
+  <li><b>React 지식이 그대로 쓰인다.</b> 훅, 컴포넌트 분리, 상태 라이브러리가 웹과 같다.</li>
+</ul>
+</div>
+<div class="bad">
+<h3>불편했던 점</h3>
+<ul>
+  <li><b>API가 빨리 바뀐다.</b> 예전 글의 예제가 그대로 통하지 않는 경우가 많았다. 탭의 import 경로, 갤러리 저장(<code>Asset.create</code>), 제스처(훅 방식), Firestore(modular)가 모두 최근에 바뀐 형태였고, 매번 설치된 타입 정의를 확인해야 했다.</li>
+  <li><b>네이티브와 만나는 곳에서 기기별 문제가 난다.</b> 다크 테마에서 시스템 내비게이션 바 색을 맞추려 두 가지를 시도했지만 Galaxy S10(Android 12)에서 먹히지 않아 되돌렸다. 화면을 직접 그리는 Flutter에서는 드문 종류의 문제다.</li>
+  <li><b>실행 중 타입 보장이 없다.</b> Firestore·치지직 응답은 손으로 검사해야 하고, 빠뜨리면 조용히 틀린 값이 화면에 간다.</li>
+  <li><b>다시 그리기 규칙을 알아야 한다.</b> "값이 같으면 안 그린다"가 성능에는 좋지만 위의 경과 시간 버그처럼 놓치기 쉽다.</li>
+  <li><b>개발 중 착시가 있다.</b> 실행 중에 쿼리 파일을 고치자 폴링이 두 번씩 나가는 것처럼 보였다. 앱을 새로 띄우면 정상이었다.</li>
+  <li><b>도구 잔손질.</b> 경로 타입 생성 시점, Jest의 에셋 별칭, 플러그인을 바꾼 뒤의 재생성(<code>prebuild --clean</code>)처럼 한 번씩 걸리는 설정이 있었다.</li>
+</ul>
+</div>
+</div>
+<div class="note"><b>아직 판단하기 이른 것</b> — 푸시 알림(5단계)과 홈 위젯 백그라운드 갱신(6단계)은 원본에서 가장 어려웠던 부분이고 아직 옮기지 않았다. 네이티브에 깊이 들어가는 기능이라 위의 평가가 달라질 수 있다. 또 지금까지는 Android 기기 한 대에서만 확인했다.</div>
+<div class="foot">근거: 이 저장소의 커밋(1단계 8e445bc ~ 3단계 f17e3d1)과 실기기 확인 기록. 수치는 2026-12-09 시점의 코드 기준이며, 장단점은 3단계까지의 경험에 따른 평가다.</div>
+</div>
+</body></html>
