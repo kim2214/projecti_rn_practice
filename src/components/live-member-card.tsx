@@ -19,10 +19,12 @@ type IconName = ComponentProps<typeof MaterialIcons>['name'];
  */
 export function LiveMemberCard({
   entry,
+  isFavorite,
   nowMs,
   onPress,
 }: {
   entry: LiveMemberEntry;
+  isFavorite: boolean;
   /**
    * 경과 시간을 계산할 기준 시각. 시청자 수·제목이 그대로면 `entry`가 같은 객체로
    * 유지돼 카드가 다시 그려지지 않으므로, 갱신 시각을 따로 받아 경과 시간을 맞춘다.
@@ -39,14 +41,15 @@ export function LiveMemberCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${member.name} 방송 치지직에서 보기`}
+      accessibilityLabel={`${isFavorite ? '최애 ' : ''}${member.name} 방송 치지직에서 보기`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
         {
           backgroundColor: colors.surface,
-          borderColor: `${AppColors.live}3C`,
-          boxShadow: `0 5 14 0 ${AppColors.live}14`,
+          borderColor: isFavorite ? `${AppColors.favorite}A0` : `${AppColors.live}3C`,
+          borderWidth: isFavorite ? 2 : 1.5,
+          boxShadow: `0 5 14 0 ${isFavorite ? AppColors.favorite : AppColors.live}14`,
           opacity: pressed ? 0.85 : 1,
         },
       ]}>
@@ -60,9 +63,14 @@ export function LiveMemberCard({
           />
         </View>
         <View style={styles.headerText}>
-          <Text numberOfLines={1} style={[styles.name, { color: colors.textMain }]}>
-            {member.name}
-          </Text>
+          <View style={styles.nameRow}>
+            {isFavorite ? (
+              <MaterialIcons name="star" size={18} color={AppColors.favorite} />
+            ) : null}
+            <Text numberOfLines={1} style={[styles.name, { color: colors.textMain }]}>
+              {member.name}
+            </Text>
+          </View>
           {/* 그룹 배지는 이름과 같은 줄에 두면 글꼴을 키웠을 때 이름이 잘려서 카테고리 줄에 둔다. */}
           <View style={styles.metaRow}>
             <View style={[styles.groupBadge, { backgroundColor: `${brand}28` }]}>
@@ -118,7 +126,7 @@ function Stat({ icon, text, bold }: { icon: IconName; text: string; bold?: boole
 }
 
 const styles = StyleSheet.create({
-  card: { marginBottom: 14, padding: 16, borderRadius: 20, borderWidth: 1.5 },
+  card: { marginBottom: 14, padding: 16, borderRadius: 20 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatarRing: {
     padding: 2,
@@ -128,7 +136,8 @@ const styles = StyleSheet.create({
   },
   avatar: { width: 52, height: 52, borderRadius: 26 },
   headerText: { flex: 1, gap: 4 },
-  name: { fontSize: 17, fontWeight: 'bold' },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  name: { flexShrink: 1, fontSize: 17, fontWeight: 'bold' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   groupBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
   groupBadgeText: { fontSize: 10, fontWeight: '700' },

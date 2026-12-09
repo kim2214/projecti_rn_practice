@@ -15,8 +15,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LiveMemberCard } from '@/components/live-member-card';
 import { StatusMessage } from '@/components/status-message';
-import { liveMembersAcrossGroups } from '@/model/live-poll';
+import { favoriteId, favoritesFirst } from '@/model/favorites';
+import { liveMembersAcrossGroups, type LiveMemberEntry } from '@/model/live-poll';
 import { useLiveSnapshot } from '@/query/live';
+import { useFavorites } from '@/store/favorites';
 import { AppColors } from '@/theme/colors';
 import { useAppColors } from '@/theme/use-app-colors';
 import { openChzzkLive } from '@/utils/external-link';
@@ -33,7 +35,13 @@ export default function LiveScreen() {
   // 2분마다 도는 자동 갱신 때는 당김 표시가 뜨지 않게, 직접 당겼을 때만 켠다.
   const [pulling, setPulling] = useState(false);
 
-  const liveMembers = data ? liveMembersAcrossGroups(data.statuses) : [];
+  const favoriteIds = useFavorites((s) => s.ids);
+  const entryId = (e: LiveMemberEntry) => favoriteId(e.member.group, e.member.key);
+
+  // 시청자순으로 정렬된 목록에서 최애만 맨 위로 올린다.
+  const liveMembers = data
+    ? favoritesFirst(liveMembersAcrossGroups(data.statuses), favoriteIds, entryId)
+    : [];
   const unavailable = (data?.unavailableGroups.length ?? 0) > 0;
 
   const onRefresh = async () => {
@@ -85,10 +93,11 @@ export default function LiveScreen() {
           <FlatList
             data={liveMembers}
             keyExtractor={(entry) => entry.member.key}
-            extraData={dataUpdatedAt}
+            extraData={[dataUpdatedAt, favoriteIds]}
             renderItem={({ item }) => (
               <LiveMemberCard
                 entry={item}
+                isFavorite={favoriteIds.includes(entryId(item))}
                 nowMs={dataUpdatedAt}
                 onPress={() => openChzzkLive(item.member.chzzkBroadcastId)}
               />
