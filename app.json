@@ -18,7 +18,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.devkim.projecti_rn"
+      "package": "com.devkim.projecti_rn",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "server",
@@ -32,6 +33,14 @@
           "backgroundColor": "#FFFFFF",
           "image": "./assets/images/projecti_logo.png",
           "imageWidth": 160
+        }
+      ],
+      "@react-native-firebase/app",
+      "expo-sharing",
+      [
+        "expo-media-library",
+        {
+          "granularPermissions": []
         }
       ]
     ],
