@@ -1,6 +1,7 @@
 import { GROUP_IDS, type GroupId } from '@/model/group';
-import { CLOSED, isLive, type LiveStatus } from '@/model/live-status';
+import { CLOSED, isLive, parseLiveStatus, type LiveStatus } from '@/model/live-status';
 import { MEMBERS, type Member } from '@/model/member';
+import { isRecord, millisOf } from '@/utils/timestamp';
 
 /** `member.key` → 라이브 상태. 맵에 없는 멤버는 비방송으로 다룬다. */
 export type LiveStatusMap = Record<string, LiveStatus>;
@@ -47,12 +48,15 @@ export type LiveSnapshot = {
    * "방송 없음"으로 단정하지 않도록 화면이 따로 안내한다.
    */
   unavailableGroups: GroupId[];
+  /** 이 현황을 어디서 얻었는지 — 서버 집계 문서인지, 치지직 직접 조회인지. */
+  source: 'server' | 'direct';
 };
 
 export const EMPTY_SNAPSHOT: LiveSnapshot = {
   statuses: { honeyz: {}, acaxia: {} },
   observedAt: {},
   unavailableGroups: [],
+  source: 'direct',
 };
 
 /**
@@ -83,6 +87,7 @@ export async function pollAllGroups(
     statuses: { ...previous.statuses },
     observedAt,
     unavailableGroups: [],
+    source: 'direct',
   };
   for (const { group, results } of polled) {
     const merged = mergeDirectPoll(MEMBERS[group], results, previous.statuses[group], {
@@ -115,4 +120,80 @@ export function liveMembersAcrossGroups(
   return entries.sort(
     (a, b) => (b.status.concurrentUserCount ?? 0) - (a.status.concurrentUserCount ?? 0),
   );
+}
+
+/**
+ * 서버 집계 문서(`live_status/current`)가 오래됐는지. `updatedAt`이 Timestamp이고
+ * 지금과의 차이가 `maxAgeMs`를 넘으면 true (= 서버 폴링 중단 의심 → 직접 조회로 폴백).
+ * Timestamp가 아니면(누락·형식 오류) "오래되지 않음"으로 본다 — 원본과 같은 판정.
+ */
+export function isAggregateStale(
+  updatedAt: unknown,
+  nowMs: number,
+  maxAgeMs: number = STATUS_MAX_AGE_MS,
+): boolean {
+  const at = millisOf(updatedAt);
+  return at != null && nowMs - at > maxAgeMs;
+}
+
+/**
+ * 서버 집계의 `members`(멤버 key → 상태)를 그룹별 상태 맵으로 바꾼다.
+ *
+ * 문서에 없거나 형식이 맞지 않는 멤버는 넣지 않는다(없음 = 비방송). 어느 한
+ * 그룹이라도 비면 null — 정상 집계는 서버가 매번 전원을 기록하므로, 빈 그룹은
+ * 문서 초기화·형식 오류로 보고 직접 조회로 폴백한다.
+ */
+export function liveStatusesFromAggregate(members: unknown): Record<GroupId, LiveStatusMap> | null {
+  if (!isRecord(members)) return null;
+  const statuses: Record<GroupId, LiveStatusMap> = { honeyz: {}, acaxia: {} };
+  for (const group of GROUP_IDS) {
+    for (const member of MEMBERS[group]) {
+      try {
+        statuses[group][member.key] = parseLiveStatus(members[member.key]);
+      } catch {
+        // 이 멤버만 건너뛴다.
+      }
+    }
+    if (Object.keys(statuses[group]).length === 0) return null;
+  }
+  return statuses;
+}
+
+/**
+ * 서버 집계 문서로 현황을 만든다. 문서가 없거나 오래됐거나 비었으면 null —
+ * 호출부가 치지직 직접 조회로 폴백한다.
+ */
+export function snapshotFromAggregate(data: unknown, nowMs: number): LiveSnapshot | null {
+  if (!isRecord(data) || isAggregateStale(data.updatedAt, nowMs)) return null;
+  const statuses = liveStatusesFromAggregate(data.members);
+  if (statuses == null) return null;
+  // 집계에 없는 멤버도 "비방송"으로 확인된 것이므로 전원의 확인 시각을 찍는다.
+  const observedAt: Record<string, number> = {};
+  for (const group of GROUP_IDS) {
+    for (const member of MEMBERS[group]) observedAt[member.key] = nowMs;
+  }
+  return { statuses, observedAt, unavailableGroups: [], source: 'server' };
+}
+
+/**
+ * 라이브 현황을 한 번 갱신한다: 서버 집계 문서를 먼저 읽고, 쓸 수 없으면
+ * (없음·오래됨·읽기 실패) 치지직을 직접 조회한다.
+ *
+ * 서버 집계를 쓰면 기기마다 멤버 수만큼 나가던 치지직 요청이 Firestore 읽기
+ * 한 번으로 줄고, 직접 조회에는 없는 방송 썸네일도 함께 온다.
+ */
+export async function refreshLive(options: {
+  fetchAggregate: () => Promise<unknown>;
+  fetchLiveStatus: (broadcastId: string) => Promise<LiveStatus | null>;
+  previous: LiveSnapshot;
+  clock?: () => number;
+}): Promise<LiveSnapshot> {
+  const { fetchAggregate, fetchLiveStatus, previous, clock = Date.now } = options;
+  try {
+    const fromServer = snapshotFromAggregate(await fetchAggregate(), clock());
+    if (fromServer != null) return fromServer;
+  } catch {
+    // 일시적 오류는 조용히 폴백한다 (직접 조회가 남아 있다).
+  }
+  return pollAllGroups(fetchLiveStatus, previous, clock);
 }

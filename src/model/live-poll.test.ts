@@ -1,8 +1,12 @@
 import {
   EMPTY_SNAPSHOT,
+  isAggregateStale,
   liveMembersAcrossGroups,
+  liveStatusesFromAggregate,
   mergeDirectPoll,
   pollAllGroups,
+  refreshLive,
+  snapshotFromAggregate,
   STATUS_MAX_AGE_MS,
   type LiveStatusMap,
 } from './live-poll';
@@ -163,5 +167,93 @@ describe('pollAllGroups', () => {
     const third = await pollAllGroups(async () => null, second, () => STATUS_MAX_AGE_MS + 1);
     expect(isLive(third.statuses.acaxia.popopopo)).toBe(false);
     expect(third.unavailableGroups).toEqual(['honeyz', 'acaxia']);
+  });
+});
+
+describe('서버 집계 문서', () => {
+  const timestamp = (ms: number) => ({ toMillis: () => ms });
+  const now = Date.UTC(2026, 9, 29, 12);
+  // 서버는 매 주기 전원을 기록한다.
+  const fullMembers = () =>
+    Object.fromEntries(
+      [...MEMBERS.honeyz, ...MEMBERS.acaxia].map((m) => [m.key, { status: 'CLOSE' }]),
+    ) as Record<string, unknown>;
+
+  it('isAggregateStale: Timestamp가 기준보다 오래되면 true, Timestamp가 아니면 false', () => {
+    expect(isAggregateStale(timestamp(now - STATUS_MAX_AGE_MS - 1), now)).toBe(true);
+    expect(isAggregateStale(timestamp(now - STATUS_MAX_AGE_MS), now)).toBe(false);
+    expect(isAggregateStale(undefined, now)).toBe(false);
+    expect(isAggregateStale('2026-10-29', now)).toBe(false);
+  });
+
+  it('key로 매칭해 상태를 읽고, 형식이 틀린 멤버는 뺀다', () => {
+    const members = fullMembers();
+    members.damyui = {
+      status: 'OPEN',
+      liveTitle: '방송',
+      concurrentUserCount: 7,
+      liveImageUrl: 'https://cdn/{type}.jpg',
+    };
+    members.ayauke = 'OPEN'; // 형식 오류
+    members.unknown = { status: 'OPEN' }; // 카탈로그에 없는 멤버
+
+    const statuses = liveStatusesFromAggregate(members)!;
+    expect(isLive(statuses.honeyz.damyui)).toBe(true);
+    expect(statuses.honeyz.damyui.liveImageUrl).toBe('https://cdn/{type}.jpg');
+    expect(statuses.honeyz.ayauke).toBeUndefined();
+    expect(Object.keys(statuses.acaxia)).toHaveLength(MEMBERS.acaxia.length);
+  });
+
+  it('한 그룹이라도 비면 null (직접 조회로 폴백)', () => {
+    const onlyHoneyz = Object.fromEntries(MEMBERS.honeyz.map((m) => [m.key, { status: 'CLOSE' }]));
+    expect(liveStatusesFromAggregate(onlyHoneyz)).toBeNull();
+    expect(liveStatusesFromAggregate({})).toBeNull();
+    expect(liveStatusesFromAggregate(undefined)).toBeNull();
+  });
+
+  it('snapshotFromAggregate: 신선하면 전원 확인 시각을 찍고, 없거나 오래되면 null', () => {
+    const fresh = snapshotFromAggregate({ updatedAt: timestamp(now), members: fullMembers() }, now);
+    expect(fresh?.source).toBe('server');
+    expect(fresh?.unavailableGroups).toEqual([]);
+    expect(fresh?.observedAt.ryushiho).toBe(now);
+
+    const stale = { updatedAt: timestamp(now - STATUS_MAX_AGE_MS - 1), members: fullMembers() };
+    expect(snapshotFromAggregate(stale, now)).toBeNull();
+    expect(snapshotFromAggregate(null, now)).toBeNull();
+  });
+
+  describe('refreshLive', () => {
+    const open = live({ status: 'OPEN', viewers: 3 });
+
+    it('집계가 신선하면 치지직을 조회하지 않는다', async () => {
+      const fetchLiveStatus = jest.fn(async () => open);
+      const snapshot = await refreshLive({
+        fetchAggregate: async () => ({ updatedAt: timestamp(now), members: fullMembers() }),
+        fetchLiveStatus,
+        previous: EMPTY_SNAPSHOT,
+        clock: () => now,
+      });
+      expect(snapshot.source).toBe('server');
+      expect(fetchLiveStatus).not.toHaveBeenCalled();
+    });
+
+    it('집계가 없거나 읽기에 실패하면 직접 조회로 폴백한다', async () => {
+      const failures = [
+        async () => null,
+        async () => {
+          throw new Error('unavailable');
+        },
+      ];
+      for (const fetchAggregate of failures) {
+        const snapshot = await refreshLive({
+          fetchAggregate,
+          fetchLiveStatus: async () => open,
+          previous: EMPTY_SNAPSHOT,
+          clock: () => now,
+        });
+        expect(snapshot.source).toBe('direct');
+        expect(isLive(snapshot.statuses.acaxia.hasiyo)).toBe(true);
+      }
+    });
   });
 });

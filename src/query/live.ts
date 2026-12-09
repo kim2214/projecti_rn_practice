@@ -2,8 +2,9 @@ import { focusManager, QueryClient, useQuery, useQueryClient } from '@tanstack/r
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
-import { EMPTY_SNAPSHOT, pollAllGroups, type LiveSnapshot } from '@/model/live-poll';
+import { EMPTY_SNAPSHOT, refreshLive, type LiveSnapshot } from '@/model/live-poll';
 import { createChzzkService } from '@/services/chzzk';
+import { fetchLiveAggregate } from '@/services/firestore';
 
 /** 앱 전체가 함께 쓰는 쿼리 캐시 (Flutter 앱에서는 GetX 컨트롤러가 들고 있던 캐시). */
 export const queryClient = new QueryClient();
@@ -38,6 +39,7 @@ export function useAppFocusForQueries() {
 
 /**
  * 두 그룹의 라이브 현황. 화면에 보이는 동안 2분마다 갱신된다.
+ * 서버 집계 문서를 먼저 읽고, 쓸 수 없으면 치지직을 직접 조회한다.
  *
  * 조회 실패는 던지지 않고 현황 안(`unavailableGroups`)에 담기므로 `isError`가
  * 되지 않는다. 여러 화면이 동시에 써도 진행 중인 요청은 하나로 합쳐진다.
@@ -47,10 +49,11 @@ export function useLiveSnapshot() {
   return useQuery({
     queryKey: LIVE_QUERY_KEY,
     queryFn: () =>
-      pollAllGroups(
-        chzzk.fetchLiveStatus,
-        client.getQueryData<LiveSnapshot>(LIVE_QUERY_KEY) ?? EMPTY_SNAPSHOT,
-      ),
+      refreshLive({
+        fetchAggregate: fetchLiveAggregate,
+        fetchLiveStatus: chzzk.fetchLiveStatus,
+        previous: client.getQueryData<LiveSnapshot>(LIVE_QUERY_KEY) ?? EMPTY_SNAPSHOT,
+      }),
     refetchInterval: LIVE_REFRESH_INTERVAL_MS,
     // 오프라인이어도 실행해 "확인 불가" 현황을 만든다 (기본값은 연결될 때까지 대기).
     networkMode: 'always',

@@ -3,9 +3,10 @@ import { Image } from 'expo-image';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { LiveThumbnail } from '@/components/live-thumbnail';
 import { GROUPS } from '@/model/group';
 import type { LiveMemberEntry } from '@/model/live-poll';
-import { uptimeText, viewerCountText } from '@/model/live-status';
+import { thumbnailUrl, uptimeText, viewerCountText } from '@/model/live-status';
 import { PROFILE_IMAGES } from '@/model/member-images';
 import { AppColors, groupColor, groupInk } from '@/theme/colors';
 import { useAppColors } from '@/theme/use-app-colors';
@@ -14,7 +15,7 @@ type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
 /**
  * 통합 LIVE 화면의 카드. 그룹 배지로 소속을 구분하고 시청자 수·경과 시간·방송 제목을 보여준다.
- * (썸네일은 서버 집계에만 있어 Firestore를 붙이는 3단계에서 넣는다.)
+ * 썸네일은 서버 집계로 받은 현황에만 있다 (치지직 직접 조회로 폴백했을 때는 없음).
  */
 export function LiveMemberCard({
   entry,
@@ -49,6 +50,7 @@ export function LiveMemberCard({
           opacity: pressed ? 0.85 : 1,
         },
       ]}>
+      <LiveThumbnail url={thumbnailUrl(status, nowMs)} />
       <View style={styles.header}>
         <View style={styles.avatarRing}>
           <Image
