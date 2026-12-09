@@ -44,3 +44,7 @@ example
 
 # IDE
 .idea/
+
+# Firebase 설정 (운영 프로젝트 키가 들어 있어 올리지 않는다)
+google-services.json
+GoogleService-Info.plist
