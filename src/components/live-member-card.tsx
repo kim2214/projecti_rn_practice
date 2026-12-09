@@ -16,12 +16,24 @@ type IconName = ComponentProps<typeof MaterialIcons>['name'];
  * 통합 LIVE 화면의 카드. 그룹 배지로 소속을 구분하고 시청자 수·경과 시간·방송 제목을 보여준다.
  * (썸네일은 서버 집계에만 있어 Firestore를 붙이는 3단계에서 넣는다.)
  */
-export function LiveMemberCard({ entry, onPress }: { entry: LiveMemberEntry; onPress: () => void }) {
+export function LiveMemberCard({
+  entry,
+  nowMs,
+  onPress,
+}: {
+  entry: LiveMemberEntry;
+  /**
+   * 경과 시간을 계산할 기준 시각. 시청자 수·제목이 그대로면 `entry`가 같은 객체로
+   * 유지돼 카드가 다시 그려지지 않으므로, 갱신 시각을 따로 받아 경과 시간을 맞춘다.
+   */
+  nowMs: number;
+  onPress: () => void;
+}) {
   const colors = useAppColors();
   const { member, status } = entry;
   const brand = groupColor(member.group);
   const viewers = viewerCountText(status);
-  const uptime = uptimeText(status);
+  const uptime = uptimeText(status, nowMs);
 
   return (
     <Pressable

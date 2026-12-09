@@ -28,7 +28,8 @@ import { openChzzkLive } from '@/utils/external-link';
 export default function LiveScreen() {
   const colors = useAppColors();
   const router = useRouter();
-  const { data, refetch } = useLiveSnapshot();
+  // dataUpdatedAt은 내용이 같아도 갱신할 때마다 바뀐다 — 카드의 경과 시간 기준으로 쓴다.
+  const { data, dataUpdatedAt, refetch } = useLiveSnapshot();
   // 2분마다 도는 자동 갱신 때는 당김 표시가 뜨지 않게, 직접 당겼을 때만 켠다.
   const [pulling, setPulling] = useState(false);
 
@@ -84,9 +85,11 @@ export default function LiveScreen() {
           <FlatList
             data={liveMembers}
             keyExtractor={(entry) => entry.member.key}
+            extraData={dataUpdatedAt}
             renderItem={({ item }) => (
               <LiveMemberCard
                 entry={item}
+                nowMs={dataUpdatedAt}
                 onPress={() => openChzzkLive(item.member.chzzkBroadcastId)}
               />
             )}
