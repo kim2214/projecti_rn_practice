@@ -1,8 +1,16 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import type { ComponentProps, ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState, type ComponentProps, type ReactNode } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FollowerTrendChart } from '@/components/follower-trend-chart';
@@ -82,6 +90,22 @@ function MemberProfile({ member }: { member: Member }) {
   const followers = useFollowerTrend(key);
   const isFavorite = useIsFavorite(group, key);
   const toggle = useFavorites((s) => s.toggle);
+  const [pulling, setPulling] = useState(false);
+
+  // 영상은 넣지 않는다 — YouTube 피드는 요청이 잦으면 막혀 10분 캐시를 지킨다.
+  const onRefresh = async () => {
+    setPulling(true);
+    try {
+      await Promise.all([
+        streamers.refetch(),
+        live.refetch(),
+        sessions.refetch(),
+        followers.refetch(),
+      ]);
+    } finally {
+      setPulling(false);
+    }
+  };
 
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: colors.bg }]}>
@@ -98,7 +122,11 @@ function MemberProfile({ member }: { member: Member }) {
           />
         }
       />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={pulling} onRefresh={onRefresh} colors={[ink]} tintColor={ink} />
+        }>
         <ProfileCard member={member} streamer={streamer} />
         {status && isLive(status) ? (
           <LiveCard member={member} status={status} nowMs={live.dataUpdatedAt} />

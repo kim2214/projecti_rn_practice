@@ -41,6 +41,8 @@ example
 # generated native folders
 /ios
 /android
+# 로컬 모듈(modules/)의 빌드 결과물
+/modules/*/android/build/
 
 # IDE
 .idea/

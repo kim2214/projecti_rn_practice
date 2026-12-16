@@ -12,6 +12,8 @@ import { persistOptions } from '@/query/persist';
 import { useSettings } from '@/store/settings';
 import { useAppColors } from '@/theme/use-app-colors';
 
+import { setNavigationBarButtons } from '../../modules/system-bars';
+
 // 저장된 설정(그룹·테마)을 읽을 때까지 스플래시를 유지한다.
 SplashScreen.preventAutoHideAsync();
 
@@ -23,6 +25,11 @@ export default function RootLayout() {
   useEffect(() => {
     if (hydrated) SplashScreen.hideAsync();
   }, [hydrated]);
+
+  // 앱 테마가 기기 테마와 다를 수 있어 상태 바처럼 직접 맞춘다.
+  useEffect(() => {
+    setNavigationBarButtons(colors.isDark ? 'light' : 'dark');
+  }, [colors.isDark]);
 
   if (!hydrated) return null;
 

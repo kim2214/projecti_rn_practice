@@ -37,6 +37,7 @@ npm test
 | `src/store/` | 기기에 저장되는 값 (선택한 그룹·테마 모드, 최애 멤버)와 YouTube 탭의 선택(저장 안 함) |
 | `src/theme/` | 색·테마 모드 |
 | `src/components/` | 공용 컴포넌트, `home/` 홈 화면의 섹션 |
+| `modules/system-bars/` | 하단 내비게이션 바 버튼 색을 정하는 Android 로컬 모듈 (Kotlin) |
 
 ## 진행 단계
 
