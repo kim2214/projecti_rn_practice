@@ -1,4 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import Stack from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
@@ -8,6 +8,7 @@ import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { queryClient, useAppFocusForQueries } from '@/query/live';
+import { persistOptions } from '@/query/persist';
 import { useSettings } from '@/store/settings';
 import { useAppColors } from '@/theme/use-app-colors';
 
@@ -40,12 +41,12 @@ export default function RootLayout() {
   return (
     // 제스처(스케줄 이미지 확대)가 동작하려면 앱 전체를 이 뷰로 감싸야 한다.
     <GestureHandlerRootView style={styles.fill}>
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
         <ThemeProvider value={theme}>
           <StatusBar style={colors.isDark ? 'light' : 'dark'} />
           <Stack screenOptions={{ headerShown: false }} />
         </ThemeProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </GestureHandlerRootView>
   );
 }

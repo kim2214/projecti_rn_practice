@@ -1,5 +1,5 @@
 import { GROUP_IDS } from './group';
-import { liveUrlOf, MEMBERS, replayUrlOf } from './member';
+import { liveUrlOf, memberOrFirst, MEMBERS, replayUrlOf } from './member';
 import { PROFILE_IMAGES } from './member-images';
 
 describe('member', () => {
@@ -24,4 +24,10 @@ describe('member', () => {
     const keys = GROUP_IDS.flatMap((g) => MEMBERS[g]).map((m) => m.key);
     expect(Object.keys(PROFILE_IMAGES).sort()).toEqual([...keys].sort());
   });
+});
+
+it('memberOrFirst는 다른 그룹의 멤버나 빈 선택이면 첫 멤버를 돌려준다', () => {
+  expect(memberOrFirst('honeyz', 'ohwayo').key).toBe('ohwayo');
+  expect(memberOrFirst('acaxia', 'ohwayo')).toBe(MEMBERS.acaxia[0]);
+  expect(memberOrFirst('acaxia', null)).toBe(MEMBERS.acaxia[0]);
 });

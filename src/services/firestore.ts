@@ -79,3 +79,21 @@ export async function fetchRecentSessionDocs(memberKey: string, max = 5): Promis
   });
   return docs;
 }
+
+/**
+ * 멤버의 일별 팔로워 기록을 최신순으로 (`follower_history/{key}/daily`). 날짜가 문서
+ * ID(yyyyMMdd)라 ID도 함께 돌려준다. ID로 정렬하면 별도 인덱스가 필요해 `recordedAt`을 쓴다.
+ */
+export async function fetchFollowerDocs(
+  memberKey: string,
+  max = 30,
+): Promise<{ id: string; data: DocData }[]> {
+  const daily = collection(getFirestore(), 'follower_history', memberKey, 'daily');
+  const snapshot = await withTimeout(getDocs(query(daily, orderBy('recordedAt', 'desc'), limit(max))));
+  if (snapshot.empty && snapshot.metadata.fromCache) throw new OfflineEmptyResultError();
+  const docs: { id: string; data: DocData }[] = [];
+  snapshot.forEach((d) => {
+    docs.push({ id: d.id, data: d.data() });
+  });
+  return docs;
+}

@@ -1,11 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { parseFollowerPoint } from '@/model/follower-trend';
 import { GROUPS, type GroupId } from '@/model/group';
 import { parseLiveSession } from '@/model/live-session';
 import { MEMBERS } from '@/model/member';
 import { parseSchedule, type Schedule } from '@/model/schedule';
 import { parseStreamer, type Streamer } from '@/model/streamer';
-import { fetchDocsByKey, fetchRecentSessionDocs, type DocData } from '@/services/firestore';
+import {
+  fetchDocsByKey,
+  fetchFollowerDocs,
+  fetchRecentSessionDocs,
+  type DocData,
+} from '@/services/firestore';
 
 /** 프로필(생일·SNS 링크)은 거의 바뀌지 않아 길게 믿는다. */
 const STREAMER_MAX_AGE_MS = 60 * 60 * 1000;
@@ -13,6 +19,8 @@ const STREAMER_MAX_AGE_MS = 60 * 60 * 1000;
 const SCHEDULE_MAX_AGE_MS = 10 * 60 * 1000;
 /** 지난 방송은 방송이 끝날 때만 바뀐다. */
 const SESSIONS_MAX_AGE_MS = 10 * 60 * 1000;
+/** 팔로워 수는 서버가 하루 한 번 기록한다. */
+const FOLLOWERS_MAX_AGE_MS = 10 * 60 * 1000;
 
 type ByKey<T> = { byKey: Record<string, T>; fromCache: boolean };
 
@@ -66,12 +74,29 @@ export function useSchedules(group: GroupId) {
   });
 }
 
-/** 멤버의 지난 방송 5건. 보조 정보라 실패하면 화면이 섹션을 숨긴다. */
+/**
+ * 멤버의 지난 방송 10건 (목록은 5건만, 시청자 추이 차트가 10건을 쓴다).
+ * 보조 정보라 실패하면 화면이 섹션을 숨긴다.
+ */
 export function useRecentSessions(memberKey: string) {
   return useQuery({
     queryKey: ['live-history', memberKey],
-    queryFn: async () => (await fetchRecentSessionDocs(memberKey)).map(parseLiveSession),
+    queryFn: async () => (await fetchRecentSessionDocs(memberKey, 10)).map(parseLiveSession),
     staleTime: SESSIONS_MAX_AGE_MS,
+    networkMode: 'always',
+    retry: false,
+  });
+}
+
+/** 멤버의 최근 30일 팔로워 수 (오래된 → 최신 순). 실패하면 화면이 섹션을 숨긴다. */
+export function useFollowerTrend(memberKey: string) {
+  return useQuery({
+    queryKey: ['follower-history', memberKey],
+    queryFn: async () =>
+      (await fetchFollowerDocs(memberKey))
+        .flatMap(({ id, data }) => parseFollowerPoint(id, data) ?? [])
+        .reverse(),
+    staleTime: FOLLOWERS_MAX_AGE_MS,
     networkMode: 'always',
     retry: false,
   });

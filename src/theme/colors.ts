@@ -21,6 +21,7 @@ export const AppColors = {
   // 시맨틱
   projectI: '#31BDEF',
   live: '#FF3B30',
+  youtube: '#FF0000',
   favorite: '#FFB300',
   birthday: '#FFA000',
   /** 생일색(호박색) 면 위의 글자. */

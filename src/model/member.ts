@@ -98,3 +98,7 @@ export const liveUrlOf = (broadcastId: string) => `https://chzzk.naver.com/live/
 
 /** 치지직 채널의 다시보기(VOD) 목록 URL. */
 export const replayUrlOf = (broadcastId: string) => `https://chzzk.naver.com/${broadcastId}/videos`;
+
+/** `key`의 멤버. 고른 적이 없거나 다른 그룹의 멤버면 그룹의 첫 멤버. */
+export const memberOrFirst = (group: GroupId, key: string | null): Member =>
+  MEMBERS[group].find((m) => m.key === key) ?? MEMBERS[group][0];

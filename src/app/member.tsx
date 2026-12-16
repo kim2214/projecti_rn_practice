@@ -1,13 +1,16 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FollowerTrendChart } from '@/components/follower-trend-chart';
 import { LiveThumbnail } from '@/components/live-thumbnail';
+import { PeakViewerChart } from '@/components/peak-viewer-chart';
 import { RoundIconButton, ScreenHeader } from '@/components/screen-header';
 import { StatusMessage } from '@/components/status-message';
+import { YoutubeVideoCard } from '@/components/youtube-video-card';
 import { groupFromId, GROUPS } from '@/model/group';
 import {
   durationLabel,
@@ -19,9 +22,12 @@ import { isLive, thumbnailUrl, uptimeText, viewerCountText, type LiveStatus } fr
 import { MEMBERS, type Member } from '@/model/member';
 import { PROFILE_IMAGES } from '@/model/member-images';
 import { birthdayLabel, daysUntilBirthday, EMPTY_STREAMER, type Streamer } from '@/model/streamer';
-import { useRecentSessions, useStreamers } from '@/query/firestore';
+import { useFollowerTrend, useRecentSessions, useStreamers } from '@/query/firestore';
 import { useLiveSnapshot } from '@/query/live';
+import { useChannelVideos } from '@/query/youtube';
 import { useFavorites, useIsFavorite } from '@/store/favorites';
+import { useSettings } from '@/store/settings';
+import { useYoutubeSelection } from '@/store/youtube-selection';
 import { AppColors, groupColor, groupInk } from '@/theme/colors';
 import { useAppColors } from '@/theme/use-app-colors';
 import { openChzzkLive, openChzzkReplay, openExternalUrl } from '@/utils/external-link';
@@ -73,6 +79,7 @@ function MemberProfile({ member }: { member: Member }) {
   const live = useLiveSnapshot();
   const status = live.data?.statuses[group][key];
   const sessions = useRecentSessions(key);
+  const followers = useFollowerTrend(key);
   const isFavorite = useIsFavorite(group, key);
   const toggle = useFavorites((s) => s.toggle);
 
@@ -96,11 +103,17 @@ function MemberProfile({ member }: { member: Member }) {
         {status && isLive(status) ? (
           <LiveCard member={member} status={status} nowMs={live.dataUpdatedAt} />
         ) : null}
+        {/* 팔로워·지난 방송은 보조 정보라 기록이 없거나 조회에 실패하면 섹션째 숨긴다. */}
+        {followers.data && followers.data.length > 0 ? (
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+            <FollowerTrendChart points={followers.data} color={groupColor(group)} ink={ink} />
+          </View>
+        ) : null}
         <SocialSection member={member} streamer={streamer} />
-        {/* 보조 정보라 기록이 없거나 조회에 실패하면 섹션째 숨긴다. */}
         {sessions.data && sessions.data.length > 0 ? (
           <HistorySection member={member} sessions={sessions.data} />
         ) : null}
+        <VideosSection member={member} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -257,14 +270,15 @@ function SocialSection({ member, streamer }: { member: Member; streamer: Streame
   );
 }
 
-/** 지난 방송 — 최근 5개 세션. 각 줄을 누르면 치지직 다시보기 목록으로 이동한다. */
+/** 지난 방송 — 최근 10회 시청자 추이와 최근 5개 세션. 각 줄을 누르면 치지직 다시보기 목록으로 이동한다. */
 function HistorySection({ member, sessions }: { member: Member; sessions: LiveSession[] }) {
   const colors = useAppColors();
   const ink = groupInk(member.group, colors.isDark);
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
       <SectionTitle icon="history" title="지난 방송" color={ink} />
-      {sessions.map((session, index) => {
+      <PeakViewerChart sessions={sessions} color={groupColor(member.group)} ink={ink} />
+      {sessions.slice(0, 5).map((session, index) => {
         const meta = [
           sessionDateLabel(session),
           durationLabel(session),
@@ -295,6 +309,62 @@ function HistorySection({ member, sessions }: { member: Member; sessions: LiveSe
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** 최신 YouTube 영상 3개. "더보기"는 이 멤버를 고른 YouTube 탭으로 간다. */
+function VideosSection({ member }: { member: Member }) {
+  const colors = useAppColors();
+  const router = useRouter();
+  const videos = useChannelVideos(member.youtubeChannelId);
+  const ink = groupInk(member.group, colors.isDark);
+
+  const openAll = () => {
+    // 통합 LIVE에서는 다른 그룹 멤버의 프로필도 열리므로 그룹부터 맞춘다.
+    useSettings.getState().selectGroup(member.group);
+    useYoutubeSelection.getState().select(member.key);
+    router.dismissTo('/youtube');
+  };
+
+  return (
+    <View style={styles.videos}>
+      <View style={styles.videosHeader}>
+        <SectionTitle icon="play-circle-filled" title="최신 영상" color={AppColors.youtube} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${member.name} 영상 더보기`}
+          hitSlop={12}
+          onPress={openAll}>
+          <Text style={[styles.more, { color: ink }]}>더보기</Text>
+        </Pressable>
+      </View>
+      {videos.data && videos.data.length > 0 ? (
+        videos.data.slice(0, 3).map((video) => <YoutubeVideoCard key={video.videoId} video={video} />)
+      ) : videos.isPending ? (
+        <ActivityIndicator color={AppColors.youtube} style={styles.videosLoading} />
+      ) : videos.isError ? (
+        <>
+          <StatusMessage
+            icon="wifi-off"
+            iconColor={colors.textFaint}
+            title="최신 영상을 불러오지 못했어요"
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => videos.refetch()}
+            style={styles.retry}>
+            <MaterialIcons name="refresh" size={18} color={ink} />
+            <Text style={[styles.more, { color: ink }]}>다시 시도</Text>
+          </Pressable>
+        </>
+      ) : (
+        <StatusMessage
+          icon="videocam-off"
+          iconColor={colors.textFaint}
+          title="아직 올라온 영상이 없어요"
+        />
+      )}
     </View>
   );
 }
@@ -362,5 +432,10 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   sessionRowFirst: { borderTopWidth: 0, paddingTop: 0 },
+  videos: { gap: 8 },
+  videosHeader: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 },
+  videosLoading: { paddingVertical: 24 },
+  more: { fontSize: 13, fontWeight: '600' },
+  retry: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: 6, padding: 12 },
   sessionTitle: { fontSize: 14, fontWeight: '600', marginBottom: 2 },
 });

@@ -4,7 +4,8 @@ Flutter로 만든 Project I(프로젝트아이) 비공식 팬앱(`../honeyz_fana
 
 - Expo SDK 58 · Expo Router · TypeScript
 - 상태 관리: Zustand (설정은 AsyncStorage에 저장)
-- 서버 데이터: TanStack Query (라이브 현황 2분 폴링, 앱이 보일 때만)
+- 서버 데이터: TanStack Query (라이브 현황 2분 폴링, 앱이 보일 때만. YouTube 영상 목록은 기기에도 저장)
+- 차트: `react-native-svg`(팔로워 선 그래프)와 View(시청자 막대)
 - Firebase: React Native Firebase의 Firestore (읽기 전용). `google-services.json`은 저장소에 올리지 않으므로 Firebase 콘솔에서 받아 프로젝트 루트에 둔다
 - Android 패키지명: `com.devkim.projecti_rn` (출시된 앱과 나란히 설치 가능)
 
@@ -29,11 +30,11 @@ npm test
 | 경로 | 내용 |
 |---|---|
 | `src/app/` | 화면(파일 = 경로). `index` 진입 분기, `group-select`, `(tabs)/` 하단 탭, `live` 통합 LIVE, `member` 멤버 프로필, `schedule-detail` 스케줄 확대 |
-| `src/model/` | 그룹·멤버 카탈로그·라이브 상태와 폴링 결과 병합, 프로필·스케줄·지난 방송·최애 (순수 함수) |
-| `src/services/` | 외부 호출 (`chzzk.ts` 치지직 라이브 상태, `firestore.ts` Firestore 읽기) |
-| `src/query/` | TanStack Query 훅 (라이브 폴링·앱 포커스 연결, Firestore 조회와 캐시 유효 시간) |
+| `src/model/` | 그룹·멤버 카탈로그·라이브 상태와 폴링 결과 병합, 프로필·스케줄·지난 방송·최애, 영상·차트 계산 (순수 함수) |
+| `src/services/` | 외부 호출 (`chzzk.ts` 치지직 라이브 상태, `firestore.ts` Firestore 읽기, `youtube.ts` YouTube RSS 피드) |
+| `src/query/` | TanStack Query 훅 (라이브 폴링·앱 포커스 연결, Firestore·YouTube 조회와 캐시 유효 시간, `persist.ts` 기기 저장) |
 | `src/utils/` | 날짜·숫자 표기, 외부 링크 열기, 스케줄 이미지 저장·공유 |
-| `src/store/` | 기기에 저장되는 값 (선택한 그룹·테마 모드, 최애 멤버) |
+| `src/store/` | 기기에 저장되는 값 (선택한 그룹·테마 모드, 최애 멤버)와 YouTube 탭의 선택(저장 안 함) |
 | `src/theme/` | 색·테마 모드 |
 | `src/components/` | 공용 컴포넌트 |
 
@@ -42,7 +43,7 @@ npm test
 1. [x] 뼈대 · 그룹 선택 · 하단 탭 · 테마 전환
 2. [x] 통합 LIVE (치지직 폴링)
 3. [x] 멤버 · 프로필 · 스케줄 (Firestore)
-4. [ ] YouTube 탭 · 차트
+4. [x] YouTube 탭 · 차트
 5. [ ] 푸시 알림
 6. [ ] 홈 위젯
 
