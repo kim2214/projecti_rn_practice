@@ -1,4 +1,4 @@
-import { relativeTime } from './youtube-video';
+import { latestVideos, relativeTime, type YoutubeVideo } from './youtube-video';
 
 describe('relativeTime', () => {
   const now = Date.UTC(2026, 11, 16, 12);
@@ -23,4 +23,17 @@ describe('relativeTime', () => {
     expect(relativeTime(null, now)).toBe('');
     expect(relativeTime(now + hour, now)).toBe('방금 전');
   });
+});
+
+it('latestVideos는 여러 채널을 합쳐 최신순으로 자르고, 시각을 모르면 뒤로 보낸다', () => {
+  const video = (videoId: string, publishedAt: number | null): YoutubeVideo => ({
+    videoId,
+    title: null,
+    thumbnailUrl: '',
+    channelTitle: null,
+    publishedAt,
+  });
+  const lists = [[video('a', 30), video('b', null)], [], [video('c', 40), video('d', 10)]];
+  expect(latestVideos(lists, 3).map((v) => v.videoId)).toEqual(['c', 'a', 'd']);
+  expect(latestVideos(lists, 9).map((v) => v.videoId)).toEqual(['c', 'a', 'd', 'b']);
 });

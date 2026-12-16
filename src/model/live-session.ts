@@ -54,3 +54,11 @@ export function peakViewerText(session: LiveSession): string {
   const count = session.peakConcurrentUserCount;
   return count == null ? '' : `최고 ${formatCount(count)}명`;
 }
+
+/** "2시간 전 종료". 종료 시각이 없으면 빈 문자열. */
+export function endedAgoLabel(session: LiveSession, nowMs: number): string {
+  if (session.endedAt == null) return '';
+  const minutes = Math.floor((nowMs - session.endedAt) / 60_000);
+  if (minutes >= 60) return `${Math.floor(minutes / 60)}시간 전 종료`;
+  return minutes > 0 ? `${minutes}분 전 종료` : '방금 종료';
+}

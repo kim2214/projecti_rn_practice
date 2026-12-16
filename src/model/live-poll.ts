@@ -1,4 +1,5 @@
 import { GROUP_IDS, type GroupId } from '@/model/group';
+import { parseLiveSession, type LiveSession } from '@/model/live-session';
 import { CLOSED, isLive, parseLiveStatus, type LiveStatus } from '@/model/live-status';
 import { MEMBERS, type Member } from '@/model/member';
 import { isRecord, millisOf } from '@/utils/timestamp';
@@ -50,6 +51,11 @@ export type LiveSnapshot = {
   unavailableGroups: GroupId[];
   /** 이 현황을 어디서 얻었는지 — 서버 집계 문서인지, 치지직 직접 조회인지. */
   source: 'server' | 'direct';
+  /**
+   * 멤버별 마지막 방송 (최근 48시간). 서버 집계에만 있어, 직접 조회로 폴백한 동안에는
+   * 전에 받은 값을 유지한다.
+   */
+  lastSessions: Record<string, LiveSession>;
 };
 
 export const EMPTY_SNAPSHOT: LiveSnapshot = {
@@ -57,6 +63,7 @@ export const EMPTY_SNAPSHOT: LiveSnapshot = {
   observedAt: {},
   unavailableGroups: [],
   source: 'direct',
+  lastSessions: {},
 };
 
 /**
@@ -88,6 +95,7 @@ export async function pollAllGroups(
     observedAt,
     unavailableGroups: [],
     source: 'direct',
+    lastSessions: previous.lastSessions,
   };
   for (const { group, results } of polled) {
     const merged = mergeDirectPoll(MEMBERS[group], results, previous.statuses[group], {
@@ -159,6 +167,35 @@ export function liveStatusesFromAggregate(members: unknown): Record<GroupId, Liv
   return statuses;
 }
 
+/** 집계의 `lastSessions`(멤버 key → 세션). 필드가 없거나 형식이 다른 항목은 뺀다. */
+export function lastSessionsFromAggregate(raw: unknown): Record<string, LiveSession> {
+  if (!isRecord(raw)) return {};
+  const sessions: Record<string, LiveSession> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (isRecord(value)) sessions[key] = parseLiveSession(value);
+  }
+  return sessions;
+}
+
+/**
+ * 오늘(기기 로컬 날짜) 방송을 마친 그룹 멤버를 방금 끝난 순으로 돌려준다.
+ * 이미 다시 방송 중이면 "지금 방송 중"에 나오므로 뺀다.
+ */
+export function endedTodaySessions(
+  group: GroupId,
+  snapshot: LiveSnapshot,
+  nowMs: number,
+): { member: Member; session: LiveSession }[] {
+  const today = new Date(nowMs).toDateString();
+  return MEMBERS[group]
+    .flatMap((member) => {
+      const session = snapshot.lastSessions[member.key];
+      if (session?.endedAt == null || new Date(session.endedAt).toDateString() !== today) return [];
+      return isLive(snapshot.statuses[group][member.key]) ? [] : [{ member, session }];
+    })
+    .sort((a, b) => (b.session.endedAt ?? 0) - (a.session.endedAt ?? 0));
+}
+
 /**
  * 서버 집계 문서로 현황을 만든다. 문서가 없거나 오래됐거나 비었으면 null —
  * 호출부가 치지직 직접 조회로 폴백한다.
@@ -172,7 +209,13 @@ export function snapshotFromAggregate(data: unknown, nowMs: number): LiveSnapsho
   for (const group of GROUP_IDS) {
     for (const member of MEMBERS[group]) observedAt[member.key] = nowMs;
   }
-  return { statuses, observedAt, unavailableGroups: [], source: 'server' };
+  return {
+    statuses,
+    observedAt,
+    unavailableGroups: [],
+    source: 'server',
+    lastSessions: lastSessionsFromAggregate(data.lastSessions),
+  };
 }
 
 /**

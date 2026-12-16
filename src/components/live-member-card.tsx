@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { LiveThumbnail } from '@/components/live-thumbnail';
 import { GROUPS } from '@/model/group';
@@ -14,7 +14,7 @@ import { useAppColors } from '@/theme/use-app-colors';
 type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
 /**
- * 통합 LIVE 화면의 카드. 그룹 배지로 소속을 구분하고 시청자 수·경과 시간·방송 제목을 보여준다.
+ * 통합 LIVE 화면과 홈의 카드. 그룹 배지로 소속을 구분하고 시청자 수·경과 시간·방송 제목을 보여준다.
  * 썸네일은 서버 집계로 받은 현황에만 있다 (치지직 직접 조회로 폴백했을 때는 없음).
  */
 export function LiveMemberCard({
@@ -22,6 +22,7 @@ export function LiveMemberCard({
   isFavorite,
   nowMs,
   onPress,
+  style,
 }: {
   entry: LiveMemberEntry;
   isFavorite: boolean;
@@ -31,6 +32,8 @@ export function LiveMemberCard({
    */
   nowMs: number;
   onPress: () => void;
+  /** 바깥 크기·여백 (홈의 가로 줄에서 폭을 정할 때). */
+  style?: StyleProp<ViewStyle>;
 }) {
   const colors = useAppColors();
   const { member, status } = entry;
@@ -52,6 +55,7 @@ export function LiveMemberCard({
           boxShadow: `0 5 14 0 ${isFavorite ? AppColors.favorite : AppColors.live}14`,
           opacity: pressed ? 0.85 : 1,
         },
+        style,
       ]}>
       <LiveThumbnail url={thumbnailUrl(status, nowMs)} />
       <View style={styles.header}>

@@ -1,6 +1,8 @@
 import {
   EMPTY_SNAPSHOT,
+  endedTodaySessions,
   isAggregateStale,
+  lastSessionsFromAggregate,
   liveMembersAcrossGroups,
   liveStatusesFromAggregate,
   mergeDirectPoll,
@@ -255,5 +257,42 @@ describe('서버 집계 문서', () => {
         expect(isLive(snapshot.statuses.acaxia.hasiyo)).toBe(true);
       }
     });
+  });
+});
+
+describe('오늘 방송했어요', () => {
+  const now = new Date(2026, 7, 28, 22).getTime();
+  const endedAt = (day: number, hour: number) => ({
+    endedAt: { toMillis: () => new Date(2026, 7, day, hour).getTime() },
+  });
+
+  it('집계의 lastSessions를 읽고, 없거나 형식이 다르면 뺀다', () => {
+    const parsed = lastSessionsFromAggregate({ damyui: endedAt(28, 21), weird: 'x' });
+    expect(Object.keys(parsed)).toEqual(['damyui']);
+    expect(lastSessionsFromAggregate(null)).toEqual({});
+    expect(lastSessionsFromAggregate('x')).toEqual({});
+  });
+
+  it('오늘 끝난 방송만 최신순으로, 다시 방송 중이거나 다른 그룹이면 뺀다', () => {
+    const snapshot = {
+      ...EMPTY_SNAPSHOT,
+      statuses: { honeyz: { honeychurros: live({ status: 'OPEN' }) }, acaxia: {} },
+      lastSessions: lastSessionsFromAggregate({
+        ayauke: endedAt(28, 15),
+        damyui: endedAt(28, 21),
+        ohwayo: endedAt(27, 23), // 어제
+        honeychurros: endedAt(28, 12), // 다시 방송 중
+        popopopo: endedAt(28, 20), // 다른 그룹
+        ddddragon: {}, // 종료 시각 없음
+      }),
+    };
+    const names = endedTodaySessions('honeyz', snapshot, now).map((e) => e.member.name);
+    expect(names).toEqual(['담유이', '아야']);
+  });
+
+  it('직접 조회로 폴백해도 전에 받은 기록을 유지한다', async () => {
+    const lastSessions = lastSessionsFromAggregate({ damyui: endedAt(28, 21) });
+    const next = await pollAllGroups(async () => CLOSED, { ...EMPTY_SNAPSHOT, lastSessions });
+    expect(next.lastSessions).toBe(lastSessions);
   });
 });

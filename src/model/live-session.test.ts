@@ -1,4 +1,4 @@
-import { durationLabel, parseLiveSession, peakViewerText, sessionDateLabel } from './live-session';
+import { durationLabel, endedAgoLabel, parseLiveSession, peakViewerText, sessionDateLabel } from './live-session';
 
 const timestamp = (ms: number) => ({ toMillis: () => ms });
 
@@ -47,4 +47,14 @@ describe('표시 문구', () => {
     expect(peakViewerText({ ...base, peakConcurrentUserCount: 1384 })).toBe('최고 1,384명');
     expect(peakViewerText(base)).toBe('');
   });
+});
+
+it('endedAgoLabel은 시간·분 단위로 줄이고, 1분 안쪽이나 시계 오차는 방금', () => {
+  const ended = { ...parseLiveSession({}), endedAt: 0 };
+  const minute = 60_000;
+  expect(endedAgoLabel(ended, 125 * minute)).toBe('2시간 전 종료');
+  expect(endedAgoLabel(ended, 59 * minute)).toBe('59분 전 종료');
+  expect(endedAgoLabel(ended, 1000)).toBe('방금 종료');
+  expect(endedAgoLabel(ended, -5 * minute)).toBe('방금 종료');
+  expect(endedAgoLabel(parseLiveSession({}), 0)).toBe('');
 });

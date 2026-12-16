@@ -1,77 +1,104 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useQueryClient } from '@tanstack/react-query';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { liveMembersAcrossGroups } from '@/model/live-poll';
-import { useLiveSnapshot } from '@/query/live';
-import { AppColors } from '@/theme/colors';
+import { HomeBirthdaySection } from '@/components/home/home-birthday-section';
+import { HomeEndedTodaySection } from '@/components/home/home-ended-today-section';
+import { HomeFavoritesSection } from '@/components/home/home-favorites-section';
+import { HomeLiveSection } from '@/components/home/home-live-section';
+import { HOME_PADDING } from '@/components/home/home-section';
+import { HomeVideosSection } from '@/components/home/home-videos-section';
+import type { GroupId } from '@/model/group';
+import { refreshHome } from '@/query/home';
+import { useSettings } from '@/store/settings';
+import { AppColors, groupColor, onGroupColor } from '@/theme/colors';
 import { useAppColors } from '@/theme/use-app-colors';
 
 /**
- * 홈 탭. 지금은 통합 LIVE로 들어가는 카드만 있다 —
- * 스케줄·생일 등 나머지 대시보드는 Firestore를 붙이는 3단계에서 채운다.
+ * 홈 탭 (Flutter 앱의 `lib/widget/home_dashboard_page.dart`).
+ * 데이터는 섹션이 각자 구독한다 — 이 화면이 들고 있으면 라이브가 갱신될 때마다
+ * 영상·생일까지 전부 다시 그려진다.
  */
 export default function HomeScreen() {
   const colors = useAppColors();
-  const router = useRouter();
-  const { data } = useLiveSnapshot();
+  const client = useQueryClient();
+  const group = useSettings((s) => s.selectedGroup) ?? 'honeyz';
+  const [pulling, setPulling] = useState(false);
+  const accent = groupColor(group);
 
-  const count = data ? liveMembersAcrossGroups(data.statuses).length : 0;
-  const unavailable = (data?.unavailableGroups.length ?? 0) > 0;
-  const summary =
-    data == null
-      ? '방송 상태를 확인하는 중…'
-      : count > 0
-        ? `지금 ${count}명 방송 중`
-        : unavailable
-          ? '방송 상태를 확인하지 못했어요'
-          : '지금은 방송 중인 멤버가 없어요';
+  const onRefresh = async () => {
+    setPulling(true);
+    try {
+      await refreshHome(client, group);
+    } finally {
+      setPulling(false);
+    }
+  };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.bg }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`통합 LIVE 열기, ${summary}`}
-        onPress={() => router.push('/live')}
-        style={({ pressed }) => [
-          styles.card,
-          {
-            backgroundColor: colors.surface,
-            borderColor: `${AppColors.live}3C`,
-            opacity: pressed ? 0.85 : 1,
-          },
-        ]}>
-        <View style={[styles.iconBox, { backgroundColor: `${AppColors.live}1E` }]}>
-          <MaterialIcons name="podcasts" size={24} color={AppColors.live} />
+    <ScrollView
+      // 그룹을 바꾸면 맨 위에서 다시 시작한다.
+      key={group}
+      style={{ backgroundColor: colors.bg }}
+      contentContainerStyle={styles.content}
+      refreshControl={
+        <RefreshControl refreshing={pulling} onRefresh={onRefresh} colors={[accent]} tintColor={accent} />
+      }>
+      <HomeLiveSection group={group} />
+      <HomeFavoritesSection group={group} />
+      <HomeEndedTodaySection group={group} />
+      <HomeBirthdaySection group={group} />
+      <ScheduleBanner group={group} />
+      <HomeVideosSection group={group} />
+    </ScrollView>
+  );
+}
+
+const BANNER_END: Record<GroupId, string> = {
+  honeyz: AppColors.honeyzDark,
+  acaxia: AppColors.acaxiaDark,
+};
+
+function ScheduleBanner({ group }: { group: GroupId }) {
+  const router = useRouter();
+  const onBrand = onGroupColor(group);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="주간 스케줄 보기"
+      onPress={() => router.navigate('/schedule')}
+      style={({ pressed }) => [styles.bannerOuter, { opacity: pressed ? 0.85 : 1 }]}>
+      <LinearGradient
+        colors={[groupColor(group), BANNER_END[group]]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.banner}>
+        <MaterialIcons name="calendar-month" size={24} color={onBrand} />
+        <View style={styles.bannerText}>
+          <Text style={[styles.bannerTitle, { color: onBrand }]}>주간 스케줄</Text>
+          <Text style={[styles.bannerSubtitle, { color: onBrand }]}>멤버들의 이번 주 방송 일정</Text>
         </View>
-        <View style={styles.cardText}>
-          <Text style={[styles.cardTitle, { color: colors.textMain }]}>통합 LIVE</Text>
-          <Text style={[styles.cardSummary, { color: colors.textSub }]}>{summary}</Text>
-        </View>
-        <MaterialIcons name="chevron-right" size={24} color={colors.textFaint} />
-      </Pressable>
-    </View>
+        <MaterialIcons name="chevron-right" size={24} color={onBrand} />
+      </LinearGradient>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20 },
-  card: {
+  content: { gap: 12, paddingTop: 8, paddingBottom: 32 },
+  bannerOuter: { marginHorizontal: HOME_PADDING, marginTop: 8 },
+  banner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    padding: 16,
-    borderRadius: 20,
-    borderWidth: 1.5,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderRadius: 18,
   },
-  iconBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardText: { flex: 1, gap: 2 },
-  cardTitle: { fontSize: 16, fontWeight: 'bold' },
-  cardSummary: { fontSize: 13, fontWeight: '500' },
+  bannerText: { flex: 1, gap: 2 },
+  bannerTitle: { fontSize: 15, fontWeight: 'bold' },
+  bannerSubtitle: { fontSize: 12, fontWeight: '500' },
 });

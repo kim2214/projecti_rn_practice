@@ -32,3 +32,10 @@ export function relativeTime(publishedAt: number | null, nowMs: number = Date.no
   const minutes = Math.floor(diff / MINUTE_MS);
   return minutes > 0 ? `${minutes}분 전` : '방금 전';
 }
+
+/** 여러 채널의 목록을 합쳐 최신순으로 `max`개 고른다. 게시 시각을 모르면 맨 뒤. */
+export const latestVideos = (lists: readonly YoutubeVideo[][], max: number): YoutubeVideo[] =>
+  lists
+    .flat()
+    .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
+    .slice(0, max);

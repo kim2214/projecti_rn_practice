@@ -15,7 +15,7 @@ export const queryClient = new QueryClient();
  */
 export const LIVE_REFRESH_INTERVAL_MS = 2 * 60 * 1000;
 
-const LIVE_QUERY_KEY = ['live-status'] as const;
+export const LIVE_QUERY_KEY = ['live-status'] as const;
 
 // 앱 수명 동안 하나만 쓴다 ("content 없음" 기록을 채널당 한 번으로 묶는 범위).
 const chzzk = createChzzkService();
