@@ -4,6 +4,7 @@ import { sessionDateLabel, type LiveSession } from '@/model/live-session';
 import { averagePeakLabel, peakSessions } from '@/model/peak-viewers';
 import { useAppColors } from '@/theme/use-app-colors';
 import { formatCount } from '@/utils/number-format';
+import { useToday } from '@/utils/use-now';
 
 const MAX_BAR_HEIGHT = 54;
 
@@ -21,6 +22,7 @@ type Props = {
  */
 export function PeakViewerChart({ sessions, color, ink }: Props) {
   const colors = useAppColors();
+  const today = useToday();
   const bars = peakSessions(sessions);
   // 하나로는 추세가 아니다.
   if (bars.length < 2) return null;
@@ -60,9 +62,9 @@ export function PeakViewerChart({ sessions, color, ink }: Props) {
         ))}
       </View>
       <View style={styles.header}>
-        <Text style={[styles.date, { color: colors.textFaint }]}>{sessionDateLabel(bars[0])}</Text>
+        <Text style={[styles.date, { color: colors.textFaint }]}>{sessionDateLabel(bars[0], today)}</Text>
         <Text style={[styles.date, { color: colors.textFaint }]}>
-          {sessionDateLabel(bars[bars.length - 1])}
+          {sessionDateLabel(bars[bars.length - 1], today)}
         </Text>
       </View>
     </View>

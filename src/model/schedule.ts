@@ -30,7 +30,7 @@ export const hasScheduleImage = (schedule: Schedule | undefined): schedule is Sc
  */
 export function scheduleStatusLabel(
   schedule: Schedule | undefined,
-  nowMs: number = Date.now(),
+  nowMs: number,
 ): string {
   if (!hasScheduleImage(schedule)) return '스케줄 등록 전';
   if (schedule.updatedAt == null) return '스케줄 등록됨';

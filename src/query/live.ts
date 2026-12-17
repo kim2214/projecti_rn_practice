@@ -1,10 +1,17 @@
-import { focusManager, QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  focusManager,
+  onlineManager,
+  QueryClient,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { addNetworkStateListener, getNetworkStateAsync, type NetworkState } from 'expo-network';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
 import { EMPTY_SNAPSHOT, refreshLive, type LiveSnapshot } from '@/model/live-poll';
 import { createChzzkService } from '@/services/chzzk';
-import { fetchLiveAggregate } from '@/services/firestore';
+import { fetchLiveAggregate, waitForFirestoreServer } from '@/services/firestore';
 import { pushLiveWidget } from '@/widget/live-widget-service';
 
 /** 앱 전체가 함께 쓰는 쿼리 캐시 (Flutter 앱에서는 GetX 컨트롤러가 들고 있던 캐시). */
@@ -39,6 +46,45 @@ export function useAppFocusForQueries() {
 }
 
 /**
+ * 인터넷 연결 여부를 TanStack Query에 알린다. 루트 레이아웃에서 한 번 부른다.
+ *
+ * RN에는 웹의 `online` 이벤트가 없어, 잇지 않으면 다시 연결돼도 재조회하지 않는다.
+ */
+export function useNetworkForQueries() {
+  useEffect(() => {
+    let notified = false;
+    let online = onlineManager.isOnline();
+    let changes = 0;
+    const apply = async (state: NetworkState) => {
+      // Wi-Fi에 붙은 것만으로는 부족하다. 실제로 인터넷이 될 때 다시 읽어야 성공한다.
+      const next = state.isInternetReachable ?? true;
+      if (next === online) return;
+      online = next;
+      const turn = ++changes;
+      const isOutdated = () => turn !== changes;
+      // 재조회는 아래 setOnline이 시작하므로 그 전에 Firestore가 통하는지 확인한다.
+      // 끝내 통하지 않아도 YouTube·치지직은 읽을 수 있으니 온라인으로 알린다.
+      if (next) await waitForFirestoreServer(isOutdated);
+      if (!isOutdated()) onlineManager.setOnline(next);
+    };
+    const subscription = addNetworkStateListener((state) => {
+      notified = true;
+      void apply(state);
+    });
+    // 오프라인으로 켰으면 변화 알림이 오지 않으므로 처음 상태를 직접 읽는다.
+    getNetworkStateAsync()
+      .then((state) => {
+        if (!notified) return apply(state);
+      })
+      .catch((error: unknown) => console.warn('네트워크 상태 확인 실패', error));
+    return () => {
+      changes++; // 기다리던 확인을 그만둔다.
+      subscription.remove();
+    };
+  }, []);
+}
+
+/**
  * 모든 그룹의 라이브 현황. 화면에 보이는 동안 2분마다 갱신된다.
  * 서버 집계 문서를 먼저 읽고, 쓸 수 없으면 치지직을 직접 조회한다.
  *
@@ -62,6 +108,8 @@ export function useLiveSnapshot() {
     refetchInterval: LIVE_REFRESH_INTERVAL_MS,
     // 오프라인이어도 실행해 "확인 불가" 현황을 만든다 (기본값은 연결될 때까지 대기).
     networkMode: 'always',
+    // 'always'면 기본으로 꺼진다. 다시 연결되면 다음 주기(최대 2분)를 기다리지 않는다.
+    refetchOnReconnect: true,
     retry: false,
   });
 }

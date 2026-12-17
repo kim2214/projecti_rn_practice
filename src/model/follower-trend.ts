@@ -33,7 +33,7 @@ export function parseFollowerPoint(
  * 구간 증감 "최근 30일 +1,234" (오래된 → 최신 순 입력). 마지막 기록이 이틀 이상
  * 지났으면(서버 기록 중단) "최근"이 거짓이 되므로 날짜로 쓴다: "9/1–9/14 +1,234".
  */
-export function followerDeltaLabel(points: FollowerPoint[], nowMs: number = Date.now()): string {
+export function followerDeltaLabel(points: FollowerPoint[], nowMs: number): string {
   if (points.length < 2) return '';
   const first = points[0];
   const last = points[points.length - 1];

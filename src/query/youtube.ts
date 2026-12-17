@@ -29,6 +29,8 @@ const channelVideosQuery = (channelId: string) =>
     staleTime: VIDEOS_MAX_AGE_MS,
     gcTime: PERSIST_MAX_AGE_MS,
     networkMode: 'always',
+    // 'always'면 기본으로 꺼진다. 재연결 때 10분이 지났거나 못 받은 채널만 다시 읽는다.
+    refetchOnReconnect: true,
     // 재시도는 서비스가 한다.
     retry: false,
   });

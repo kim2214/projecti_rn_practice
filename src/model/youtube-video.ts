@@ -19,7 +19,7 @@ const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
 /** 상대 시간 표시 ("3일 전", "2주 전"). 게시 시각을 모르면 빈 문자열. */
-export function relativeTime(publishedAt: number | null, nowMs: number = Date.now()): string {
+export function relativeTime(publishedAt: number | null, nowMs: number): string {
   if (publishedAt == null) return '';
   const diff = nowMs - publishedAt;
   const days = Math.floor(diff / DAY_MS);

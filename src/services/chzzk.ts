@@ -26,7 +26,7 @@ export const DEFAULT_TIMEOUT_MS = 8000;
 export const liveStatusUrl = (broadcastId: string) =>
   `https://api.chzzk.naver.com/polling/v2/channels/${broadcastId}/live-status`;
 
-// Crashlytics는 Firebase를 붙이는 3단계에서 연결한다. 그때까지는 콘솔 경고로 남긴다.
+// 원본은 Crashlytics로 보내지만, 출시하지 않는 학습용 앱이라 콘솔 경고로만 남긴다.
 const reportToConsole: ChzzkErrorReporter = (error, reason) => console.warn(reason, error);
 
 /**

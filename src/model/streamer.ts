@@ -66,7 +66,7 @@ function birthdayIn(year: number, month: number, day: number): Date {
 }
 
 /** 오늘 포함, 가장 가까운 미래의 생일 (기기 로컬 자정). 미설정·오류면 null. */
-export function nextBirthday(streamer: Streamer, now: Date = new Date()): Date | null {
+export function nextBirthday(streamer: Streamer, now: Date): Date | null {
   const md = monthDay(streamer.birthday);
   if (md == null) return null;
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -75,7 +75,7 @@ export function nextBirthday(streamer: Streamer, now: Date = new Date()): Date |
 }
 
 /** 생일까지 남은 일수 (오늘 0, 내일 1 …). 미설정·오류면 null. */
-export function daysUntilBirthday(streamer: Streamer, now: Date = new Date()): number | null {
+export function daysUntilBirthday(streamer: Streamer, now: Date): number | null {
   const date = nextBirthday(streamer, now);
   if (date == null) return null;
   // 날짜 차이는 UTC로 센다 — 로컬 시각끼리 빼면 서머타임 경계에서 하루가 모자란다.

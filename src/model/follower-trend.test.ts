@@ -29,7 +29,7 @@ describe('followerDeltaLabel', () => {
     expect(followerDeltaLabel([point(1, 100), point(30, 1334)], at(30, 15))).toBe('최근 29일 +1,234');
     expect(followerDeltaLabel([point(1, 100), point(8, 88)], at(9))).toBe('최근 7일 -12');
     expect(followerDeltaLabel([point(1, 5), point(2, 5)], at(2))).toBe('최근 1일 ±0');
-    expect(followerDeltaLabel([point(1, 5)])).toBe('');
+    expect(followerDeltaLabel([point(1, 5)], at(2))).toBe('');
   });
 
   it('기록이 이틀 이상 끊겼으면 구간 날짜로 쓴다', () => {

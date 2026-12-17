@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { queryClient, useAppFocusForQueries } from '@/query/live';
+import { queryClient, useAppFocusForQueries, useNetworkForQueries } from '@/query/live';
 import { persistOptions } from '@/query/persist';
 import { useSettings } from '@/store/settings';
 import { useAppColors } from '@/theme/use-app-colors';
@@ -21,6 +21,7 @@ export default function RootLayout() {
   const hydrated = useSettings((s) => s.hydrated);
   const colors = useAppColors();
   useAppFocusForQueries();
+  useNetworkForQueries();
 
   useEffect(() => {
     if (hydrated) SplashScreen.hideAsync();

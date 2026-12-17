@@ -40,6 +40,7 @@ import { AppColors, groupColor, groupInk } from '@/theme/colors';
 import { useAppColors } from '@/theme/use-app-colors';
 import { openChzzkLive, openChzzkReplay, openExternalUrl } from '@/utils/external-link';
 import { showToast } from '@/utils/toast';
+import { useToday } from '@/utils/use-now';
 
 type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
@@ -156,8 +157,9 @@ function MemberProfile({ member }: { member: Member }) {
 function ProfileCard({ member, streamer }: { member: Member; streamer: Streamer }) {
   const colors = useAppColors();
   const brand = groupColor(member.group);
+  const today = useToday();
   const label = birthdayLabel(streamer);
-  const days = daysUntilBirthday(streamer);
+  const days = daysUntilBirthday(streamer, new Date(today));
   const isToday = days === 0;
 
   return (
@@ -307,6 +309,7 @@ function SocialSection({ member, streamer }: { member: Member; streamer: Streame
 /** 지난 방송 — 최근 10회 시청자 추이와 최근 5개 세션. 각 줄을 누르면 치지직 다시보기 목록으로 이동한다. */
 function HistorySection({ member, sessions }: { member: Member; sessions: LiveSession[] }) {
   const colors = useAppColors();
+  const today = useToday();
   const ink = groupInk(member.group, colors.isDark);
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
@@ -314,7 +317,7 @@ function HistorySection({ member, sessions }: { member: Member; sessions: LiveSe
       <PeakViewerChart sessions={sessions} color={groupColor(member.group)} ink={ink} />
       {sessions.slice(0, 5).map((session, index) => {
         const meta = [
-          sessionDateLabel(session),
+          sessionDateLabel(session, today),
           durationLabel(session),
           peakViewerText(session),
           session.liveCategoryValue,

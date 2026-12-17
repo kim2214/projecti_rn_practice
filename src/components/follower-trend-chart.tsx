@@ -11,6 +11,7 @@ import {
 import { useAppColors } from '@/theme/use-app-colors';
 import { shortDateLabel } from '@/utils/date-label';
 import { formatCount } from '@/utils/number-format';
+import { useToday } from '@/utils/use-now';
 
 const PLOT_HEIGHT = 56;
 /** 끝점 마커(반지름 4 + 테두리 2)가 잘리지 않을 여백. */
@@ -31,6 +32,7 @@ type Props = {
  */
 export function FollowerTrendChart({ points, color, ink }: Props) {
   const colors = useAppColors();
+  const today = useToday();
   // SVG 좌표를 화면 픽셀과 1:1로 두려고 실제 폭을 잰다 (viewBox로 늘이면 선 굵기도 늘어난다).
   const [width, setWidth] = useState(0);
   if (points.length === 0) return null;
@@ -38,7 +40,7 @@ export function FollowerTrendChart({ points, color, ink }: Props) {
   const first = points[0];
   const last = points[points.length - 1];
   const total = `${formatCount(last.followerCount)}명`;
-  const delta = followerDeltaLabel(points);
+  const delta = followerDeltaLabel(points, today);
 
   return (
     <View accessible accessibilityLabel={['치지직 팔로워', total, delta].filter(Boolean).join(' ')}>
@@ -57,8 +59,8 @@ export function FollowerTrendChart({ points, color, ink }: Props) {
             ) : null}
           </View>
           <View style={styles.dates}>
-            <Text style={[styles.date, { color: colors.textFaint }]}>{shortDateLabel(first.date)}</Text>
-            <Text style={[styles.date, { color: colors.textFaint }]}>{shortDateLabel(last.date)}</Text>
+            <Text style={[styles.date, { color: colors.textFaint }]}>{shortDateLabel(first.date, today)}</Text>
+            <Text style={[styles.date, { color: colors.textFaint }]}>{shortDateLabel(last.date, today)}</Text>
           </View>
         </>
       ) : null}

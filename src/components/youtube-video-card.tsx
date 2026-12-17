@@ -6,12 +6,14 @@ import { relativeTime, videoUrlOf, type YoutubeVideo } from '@/model/youtube-vid
 import { AppColors } from '@/theme/colors';
 import { useAppColors } from '@/theme/use-app-colors';
 import { openExternalUrl } from '@/utils/external-link';
+import { useNow } from '@/utils/use-now';
 
 /** 영상 한 줄: 썸네일 + 제목 + 게시 시각·채널. 누르면 YouTube로 연다. */
 export function YoutubeVideoCard({ video }: { video: YoutubeVideo }) {
   const colors = useAppColors();
+  const now = useNow();
   const title = video.title ?? '(제목 없음)';
-  const meta = [relativeTime(video.publishedAt), video.channelTitle].filter(Boolean).join(' · ');
+  const meta = [relativeTime(video.publishedAt, now), video.channelTitle].filter(Boolean).join(' · ');
 
   return (
     <Pressable

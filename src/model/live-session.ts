@@ -45,7 +45,7 @@ export function durationLabel(session: LiveSession): string {
 }
 
 /** 방송 날짜 "8/23" (다른 해면 "25.8.23"). 시작 시각이 없으면 빈 문자열. */
-export function sessionDateLabel(session: LiveSession, nowMs: number = Date.now()): string {
+export function sessionDateLabel(session: LiveSession, nowMs: number): string {
   return session.startedAt == null ? '' : shortDateLabel(session.startedAt, nowMs);
 }
 

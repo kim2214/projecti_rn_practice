@@ -18,6 +18,7 @@ import { useLiveSnapshot } from '@/query/live';
 import { useSettings } from '@/store/settings';
 import { groupInk } from '@/theme/colors';
 import { useAppColors } from '@/theme/use-app-colors';
+import { useToday } from '@/utils/use-now';
 
 /**
  * 멤버 탭 (Flutter 앱의 `lib/widget/group_page.dart`).
@@ -30,6 +31,7 @@ export default function MembersScreen() {
   const group = useSettings((s) => s.selectedGroup) ?? 'honeyz';
   const streamers = useStreamers(group);
   const live = useLiveSnapshot();
+  const today = useToday();
   const [pulling, setPulling] = useState(false);
 
   const members = MEMBERS[group];
@@ -56,7 +58,7 @@ export default function MembersScreen() {
       keyExtractor={(m) => m.key}
       numColumns={2}
       columnWrapperStyle={styles.row}
-      extraData={[streamers.dataUpdatedAt, live.dataUpdatedAt]}
+      extraData={[streamers.dataUpdatedAt, live.dataUpdatedAt, today]}
       refreshControl={
         <RefreshControl
           refreshing={pulling}
@@ -86,7 +88,7 @@ export default function MembersScreen() {
             width={cardWidth}
             member={item}
             status={live.data?.statuses[group][item.key]}
-            birthdayDays={streamer ? daysUntilBirthday(streamer) : null}
+            birthdayDays={streamer ? daysUntilBirthday(streamer, new Date(today)) : null}
             onPress={() => router.push({ pathname: '/member', params: { group, key: item.key } })}
           />
         );

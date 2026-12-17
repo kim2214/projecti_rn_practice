@@ -50,8 +50,8 @@ describe('thumbnailUrl', () => {
   });
 
   it('템플릿이 없거나(직접 폴링) 자리표시자가 없으면 null', () => {
-    expect(thumbnailUrl(status({ status: 'OPEN' }))).toBeNull();
-    expect(thumbnailUrl(status({ status: 'OPEN', liveImageUrl: 'https://cdn/a.jpg' }))).toBeNull();
+    expect(thumbnailUrl(status({ status: 'OPEN' }), 0)).toBeNull();
+    expect(thumbnailUrl(status({ status: 'OPEN', liveImageUrl: 'https://cdn/a.jpg' }), 0)).toBeNull();
   });
 });
 

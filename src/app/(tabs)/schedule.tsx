@@ -21,6 +21,7 @@ import { useSchedules } from '@/query/firestore';
 import { useSettings } from '@/store/settings';
 import { groupInk } from '@/theme/colors';
 import { useAppColors } from '@/theme/use-app-colors';
+import { useToday } from '@/utils/use-now';
 
 /**
  * 스케줄 탭 (Flutter 앱의 `lib/widget/schedule_page.dart`).
@@ -116,6 +117,7 @@ function ScheduleCard(props: {
 }) {
   const { member, schedule, onOpen } = props;
   const colors = useAppColors();
+  const today = useToday();
   const ink = groupInk(member.group, colors.isDark);
   // 이미지가 깨진 주소. 새로고침으로 주소가 바뀌면 다시 시도한다.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -140,7 +142,7 @@ function ScheduleCard(props: {
             {member.name}
           </Text>
           <Text style={[styles.status, { color: url ? ink : colors.textFaint }]}>
-            {scheduleStatusLabel(schedule)}
+            {scheduleStatusLabel(schedule, today)}
           </Text>
         </View>
         {url ? <MaterialIcons name="open-in-full" size={18} color={colors.textFaint} /> : null}

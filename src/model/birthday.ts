@@ -14,7 +14,7 @@ export type BirthdayEntry = {
 export function upcomingBirthdays(
   group: GroupId,
   byKey: Record<string, Streamer>,
-  now: Date = new Date(),
+  now: Date,
 ): BirthdayEntry[] {
   return MEMBERS[group]
     .flatMap((member) => {

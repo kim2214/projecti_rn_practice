@@ -1,7 +1,10 @@
 import {
   collection,
+  disableNetwork,
   doc,
+  enableNetwork,
   getDoc,
+  getDocFromServer,
   getDocs,
   getFirestore,
   limit,
@@ -43,6 +46,33 @@ function withTimeout<T>(promise: Promise<T>): Promise<T> {
     );
   });
   return Promise.race([promise, timedOut]).finally(() => clearTimeout(timer));
+}
+
+const RECONNECT_DELAYS_MS = [0, 500, 1000, 2000, 4000, 8000];
+
+/**
+ * 인터넷이 돌아온 뒤 Firestore가 서버와 다시 통할 때까지 기다린다. 통하면 true.
+ *
+ * Firestore는 연결 복구를 기기보다 몇 초 늦게 알아차리고, 그동안은 조회에 서버를 거치지
+ * 않고 캐시로 답한다. 바로 다시 읽으면 또 옛값이나 빈 결과가 오므로, 연결을 새로 시작하고
+ * 문서 한 건을 서버에서 읽어 확인한다. `isCancelled`가 true면(다시 끊김) 그만둔다.
+ */
+export async function waitForFirestoreServer(isCancelled: () => boolean): Promise<boolean> {
+  const firestore = getFirestore();
+  for (const delay of RECONNECT_DELAYS_MS) {
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    if (isCancelled()) return false;
+    try {
+      // 껐다 켜야 늘어난 재시도 간격이 처음으로 돌아간다.
+      await disableNetwork(firestore);
+      await enableNetwork(firestore);
+      await withTimeout(getDocFromServer(doc(firestore, 'live_status', 'current')));
+      return true;
+    } catch {
+      // 아직 통하지 않는다. 다음 차례에 다시 해 본다.
+    }
+  }
+  return false;
 }
 
 /**

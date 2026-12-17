@@ -67,7 +67,7 @@ const THUMBNAIL_BUCKET_MS = 10 * 60 * 1000;
  * 같은 방송은 URL이 고정이고 CDN 이미지만 바뀌므로, 이미지 캐시가 첫 장면에
  * 머물지 않게 10분 단위 쿼리를 붙인다.
  */
-export function thumbnailUrl(status: LiveStatus, nowMs: number = Date.now()): string | null {
+export function thumbnailUrl(status: LiveStatus, nowMs: number): string | null {
   const template = status.liveImageUrl;
   if (template == null || !template.includes('{type}')) return null;
   const bucket = Math.floor(nowMs / THUMBNAIL_BUCKET_MS);
@@ -75,7 +75,7 @@ export function thumbnailUrl(status: LiveStatus, nowMs: number = Date.now()): st
 }
 
 /** 방송 경과 시간 (예: "2시간 30분"). 알 수 없으면 빈 문자열. */
-export function uptimeText(status: LiveStatus, nowMs: number = Date.now()): string {
+export function uptimeText(status: LiveStatus, nowMs: number): string {
   if (status.openDate == null) return '';
   const start = parseChzzkOpenDate(status.openDate);
   if (start == null) return '';

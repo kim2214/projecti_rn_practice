@@ -51,8 +51,11 @@ const freshUnlessCached =
   (q: { state: { data?: { fromCache: boolean } } }) =>
     q.state.data?.fromCache ? 0 : maxAgeMs;
 
-// Firestore가 자체 오프라인 캐시로 답하므로 연결 여부와 상관없이 실행한다.
-const COMMON = { networkMode: 'always', retry: 1 } as const;
+/**
+ * Firestore가 자체 오프라인 캐시로 답하므로 연결 여부와 상관없이 실행한다. 그러면 재연결
+ * 때의 재조회가 기본으로 꺼지므로 다시 켠다 (오래된 값만 다시 읽는다).
+ */
+const OFFLINE_OK = { networkMode: 'always', refetchOnReconnect: true } as const;
 
 /** 그룹의 멤버 프로필. 조회에 실패해도 전에 받은 값은 `data`에 남는다. */
 export function useStreamers(group: GroupId) {
@@ -60,7 +63,8 @@ export function useStreamers(group: GroupId) {
     queryKey: ['streamers', group],
     queryFn: () => loadByKey(group, GROUPS[group].id, parseStreamer),
     staleTime: freshUnlessCached(STREAMER_MAX_AGE_MS),
-    ...COMMON,
+    ...OFFLINE_OK,
+    retry: 1,
   });
 }
 
@@ -70,7 +74,8 @@ export function useSchedules(group: GroupId) {
     queryKey: ['schedules', group],
     queryFn: () => loadByKey(group, GROUPS[group].scheduleCollection, parseSchedule),
     staleTime: freshUnlessCached(SCHEDULE_MAX_AGE_MS),
-    ...COMMON,
+    ...OFFLINE_OK,
+    retry: 1,
   });
 }
 
@@ -83,7 +88,7 @@ export function useRecentSessions(memberKey: string) {
     queryKey: ['live-history', memberKey],
     queryFn: async () => (await fetchRecentSessionDocs(memberKey, 10)).map(parseLiveSession),
     staleTime: SESSIONS_MAX_AGE_MS,
-    networkMode: 'always',
+    ...OFFLINE_OK,
     retry: false,
   });
 }
@@ -97,7 +102,7 @@ export function useFollowerTrend(memberKey: string) {
         .flatMap(({ id, data }) => parseFollowerPoint(id, data) ?? [])
         .reverse(),
     staleTime: FOLLOWERS_MAX_AGE_MS,
-    networkMode: 'always',
+    ...OFFLINE_OK,
     retry: false,
   });
 }
