@@ -4,6 +4,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { TabScreenError } from '@/components/error-screens';
 import { GROUPS } from '@/model/group';
 import { useSettings } from '@/store/settings';
 import { groupInk } from '@/theme/colors';
@@ -24,6 +25,9 @@ const THEME_ICON: Record<ThemeMode, { icon: IconName; label: string }> = {
   light: { icon: 'light-mode', label: '테마: 라이트' },
   dark: { icon: 'dark-mode', label: '테마: 다크' },
 };
+
+/** 한 탭에서 오류가 나도 상단·하단 바를 남긴다. */
+export const unstable_settings = { screenErrorBoundary: TabScreenError };
 
 export default function TabsLayout() {
   const colors = useAppColors();

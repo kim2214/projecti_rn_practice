@@ -14,6 +14,11 @@ jest.mock('@/services/firestore', () => ({
 
 jest.mock('@/widget/live-widget-service', () => ({ pushLiveWidget: jest.fn() }));
 
+jest.mock('expo-network', () => ({
+  addNetworkStateListener: () => ({ remove: () => {} }),
+  getNetworkStateAsync: async () => ({ isInternetReachable: true }),
+}));
+
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );

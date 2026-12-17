@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { RootError, StackScreenError } from '@/components/error-screens';
 import { queryClient, useAppFocusForQueries, useNetworkForQueries } from '@/query/live';
 import { persistOptions } from '@/query/persist';
 import { useSettings } from '@/store/settings';
@@ -16,6 +17,12 @@ import { setNavigationBarButtons } from '../../modules/system-bars';
 
 // 저장된 설정(그룹·테마)을 읽을 때까지 스플래시를 유지한다.
 SplashScreen.preventAutoHideAsync();
+
+/** 레이아웃 자체에서 난 오류. Expo Router가 이 이름의 export를 찾아 쓴다. */
+export { RootError as ErrorBoundary };
+
+/** 화면에서 난 오류. 탭 화면은 `(tabs)/_layout`이 따로 정한다. */
+export const unstable_settings = { screenErrorBoundary: StackScreenError };
 
 export default function RootLayout() {
   const hydrated = useSettings((s) => s.hydrated);

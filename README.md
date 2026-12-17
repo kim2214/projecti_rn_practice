@@ -32,7 +32,7 @@ npm test
 
 | 경로 | 내용 |
 |---|---|
-| `src/app/` | 화면(파일 = 경로). `index` 진입 분기, `group-select`, `(tabs)/` 하단 탭, `live` 통합 LIVE, `member` 멤버 프로필, `schedule-detail` 스케줄 확대 |
+| `src/app/` | 화면(파일 = 경로). `index` 진입 분기, `group-select`, `(tabs)/` 하단 탭, `live` 통합 LIVE, `member` 멤버 프로필, `schedule-detail` 스케줄 확대, `+not-found` 없는 주소 안내. 화면에서 난 오류는 `_layout`에 지정한 `components/error-screens.tsx`가 보여 준다 |
 | `src/model/` | 그룹·멤버 카탈로그·라이브 상태와 폴링 결과 병합, 프로필·스케줄·지난 방송·최애, 영상·차트 계산 (순수 함수) |
 | `src/services/` | 외부 호출 (`chzzk.ts` 치지직 라이브 상태, `firestore.ts` Firestore 읽기, `youtube.ts` YouTube RSS 피드) |
 | `src/query/` | TanStack Query 훅 (라이브 폴링·앱 포커스 연결, Firestore·YouTube 조회와 캐시 유효 시간, `persist.ts` 기기 저장) |
