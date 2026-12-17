@@ -18,6 +18,7 @@ import { MEMBERS } from '@/model/member';
 import { PROFILE_IMAGES } from '@/model/member-images';
 import { hasScheduleImage, scheduleStatusLabel, type Schedule } from '@/model/schedule';
 import { useSchedules } from '@/query/firestore';
+import { useReconnectCount } from '@/query/reconnect';
 import { useSettings } from '@/store/settings';
 import { groupInk } from '@/theme/colors';
 import { useAppColors } from '@/theme/use-app-colors';
@@ -33,6 +34,8 @@ export default function ScheduleScreen() {
   const group = useSettings((s) => s.selectedGroup) ?? 'honeyz';
   const schedules = useSchedules(group);
   const [pulling, setPulling] = useState(false);
+  // 새로고침하거나 다시 연결될 때마다 바뀌는 값. 실패한 이미지를 다시 시도할 때를 정한다.
+  const attempt = `${schedules.dataUpdatedAt}/${useReconnectCount()}`;
   const ink = groupInk(group, colors.isDark);
 
   const onRefresh = async () => {
@@ -79,7 +82,7 @@ export default function ScheduleScreen() {
       contentContainerStyle={styles.content}
       data={MEMBERS[group]}
       keyExtractor={(m) => m.key}
-      extraData={schedules.dataUpdatedAt}
+      extraData={attempt}
       refreshControl={
         <RefreshControl
           refreshing={pulling}
@@ -101,6 +104,7 @@ export default function ScheduleScreen() {
         <ScheduleCard
           member={item}
           schedule={byKey[item.key]}
+          attempt={attempt}
           onOpen={(url) =>
             router.push({ pathname: '/schedule-detail', params: { url, name: item.name, group } })
           }
@@ -113,15 +117,18 @@ export default function ScheduleScreen() {
 function ScheduleCard(props: {
   member: Member;
   schedule: Schedule | undefined;
+  /** 이 값이 바뀌면 실패했던 이미지를 다시 불러온다. */
+  attempt: string;
   onOpen: (url: string) => void;
 }) {
-  const { member, schedule, onOpen } = props;
+  const { member, schedule, attempt, onOpen } = props;
   const colors = useAppColors();
   const today = useToday();
   const ink = groupInk(member.group, colors.isDark);
-  // 이미지가 깨진 주소. 새로고침으로 주소가 바뀌면 다시 시도한다.
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const url = hasScheduleImage(schedule) ? schedule.imageUrl : null;
+  // 주소는 일주일 내내 같으므로 주소만 기억하면 한 번 실패한 이미지가 계속 막힌다.
+  const [failed, setFailed] = useState<{ url: string; attempt: string } | null>(null);
+  const imageFailed = failed != null && failed.url === url && failed.attempt === attempt;
 
   return (
     <Pressable
@@ -157,7 +164,7 @@ function ScheduleCard(props: {
             스케줄이 올라오면 여기에 표시됩니다
           </Text>
         </View>
-      ) : url === failedUrl ? (
+      ) : imageFailed ? (
         <View style={[styles.placeholder, { backgroundColor: colors.surfaceAlt }]}>
           <MaterialIcons name="image-not-supported" size={32} color={colors.textFaint} />
           <Text style={[styles.placeholderTitle, { color: colors.textSub }]}>
@@ -170,7 +177,7 @@ function ScheduleCard(props: {
           contentFit="cover"
           contentPosition="top"
           transition={150}
-          onError={() => setFailedUrl(url)}
+          onError={() => setFailed({ url, attempt })}
           style={[styles.image, { backgroundColor: colors.surfaceAlt }]}
         />
       )}

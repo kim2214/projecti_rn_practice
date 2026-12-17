@@ -1,13 +1,14 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RoundIconButton, ScreenHeader } from '@/components/screen-header';
 import { StatusMessage } from '@/components/status-message';
 import { ZoomableImage } from '@/components/zoomable-image';
 import { groupFromId } from '@/model/group';
+import { useReconnectCount } from '@/query/reconnect';
 import { groupInk } from '@/theme/colors';
 import { useAppColors } from '@/theme/use-app-colors';
 import { saveScheduleImage, shareScheduleImage } from '@/utils/schedule-image';
@@ -25,7 +26,10 @@ export default function ScheduleDetailScreen() {
   const name = params.name ?? '';
   const ink = groupInk(groupFromId(params.group)?.id ?? 'honeyz', colors.isDark);
 
-  const [state, setState] = useState<'loading' | 'loaded' | 'failed'>('loading');
+  const reconnects = useReconnectCount();
+  const [loaded, setLoaded] = useState(false);
+  // 실패했을 때의 재연결 횟수. 그 뒤로 다시 연결됐으면 이미지를 다시 불러온다.
+  const [failedAt, setFailedAt] = useState<number | null>(null);
   // 처리 중에는 두 버튼 모두 잠근다 — 연타로 같은 이미지가 여러 장 저장되거나
   // 공유 창이 겹쳐 뜨지 않게 한다.
   const [busy, setBusy] = useState(false);
@@ -40,7 +44,7 @@ export default function ScheduleDetailScreen() {
     }
   };
 
-  const canAct = !!url && state === 'loaded' && !busy;
+  const canAct = !!url && loaded && !busy;
 
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: colors.bg }]}>
@@ -76,13 +80,20 @@ export default function ScheduleDetailScreen() {
             title="스케줄 정보를 불러올 수 없습니다"
           />
         </View>
-      ) : state === 'failed' ? (
+      ) : failedAt === reconnects ? (
         <View style={styles.center}>
           <StatusMessage
             icon="image-not-supported"
             iconColor={colors.textFaint}
             title="이미지를 불러올 수 없습니다"
           />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setFailedAt(null)}
+            style={({ pressed }) => [styles.retry, { opacity: pressed ? 0.6 : 1 }]}>
+            <MaterialIcons name="refresh" size={18} color={ink} />
+            <Text style={[styles.retryText, { color: ink }]}>다시 시도</Text>
+          </Pressable>
         </View>
       ) : (
         <>
@@ -90,10 +101,10 @@ export default function ScheduleDetailScreen() {
           <View style={styles.viewer}>
             <ZoomableImage
               uri={url}
-              onLoad={() => setState('loaded')}
-              onError={() => setState('failed')}
+              onLoad={() => setLoaded(true)}
+              onError={() => setFailedAt(reconnects)}
             />
-            {state === 'loading' ? (
+            {!loaded ? (
               <View style={styles.loading} pointerEvents="none">
                 <ActivityIndicator size="large" color={ink} />
                 <Text style={[styles.hintText, { color: colors.textSub }]}>
@@ -117,6 +128,14 @@ export default function ScheduleDetailScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  retry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 48,
+    paddingHorizontal: 16,
+  },
+  retryText: { fontSize: 14, fontWeight: '600' },
   actions: { flexDirection: 'row', gap: 8 },
   viewer: { flex: 1, overflow: 'hidden' },
   loading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 12 },

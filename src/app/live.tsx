@@ -111,7 +111,7 @@ export default function LiveScreen() {
                 tintColor={AppColors.live}
               />
             }
-            ListHeaderComponent={<Summary count={liveMembers.length} />}
+            ListHeaderComponent={<Summary count={liveMembers.length} unavailable={unavailable} />}
             ListEmptyComponent={
               // 한 그룹이라도 상태를 못 받았으면 "없음"이 사실이 아닐 수 있다.
               <View style={styles.center}>
@@ -136,8 +136,10 @@ export default function LiveScreen() {
   );
 }
 
-function Summary({ count }: { count: number }) {
+/** `unavailable`: 상태를 받지 못한 그룹이 있어 인원이 정확하지 않을 수 있다. */
+function Summary({ count, unavailable }: { count: number; unavailable: boolean }) {
   const colors = useAppColors();
+  const none = unavailable ? '방송 상태 확인 불가' : '방송 중인 멤버 없음';
   return (
     <View style={styles.summary}>
       <View style={styles.summaryCount}>
@@ -147,10 +149,15 @@ function Summary({ count }: { count: number }) {
           color={count > 0 ? AppColors.live : colors.textFaint}
         />
         <Text numberOfLines={1} style={[styles.summaryText, { color: colors.textMain }]}>
-          {count > 0 ? `지금 ${count}명 방송 중` : '방송 중인 멤버 없음'}
+          {count > 0 ? `지금 ${count}명 방송 중` : none}
         </Text>
       </View>
       <Text style={[styles.summaryHint, { color: colors.textFaint }]}>당겨서 새로고침</Text>
+      {unavailable && count > 0 ? (
+        <Text style={[styles.notice, { color: colors.textFaint }]}>
+          연결이 불안정해 최신 상태가 아닐 수 있어요
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -198,5 +205,6 @@ const styles = StyleSheet.create({
   },
   summaryCount: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   summaryText: { flexShrink: 1, fontSize: 15, fontWeight: 'bold' },
+  notice: { width: '100%', fontSize: 12 },
   summaryHint: { fontSize: 11, fontWeight: '500' },
 });

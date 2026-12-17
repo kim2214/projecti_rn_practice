@@ -41,6 +41,7 @@ npm test
 | `src/theme/` | 색·테마 모드 |
 | `src/components/` | 공용 컴포넌트, `home/` 홈 화면의 섹션 |
 | `src/widget/` | Android 홈 위젯의 모양과 갱신 (백그라운드 작업 등록은 루트 `index.ts`) |
+| `src/testing/`, `src/__tests__/` | 화면 테스트와 공통 준비 (가짜 네이티브 모듈). `src/app/`에 두면 화면으로 잡히므로 밖에 둔다 |
 | `modules/system-bars/` | 하단 내비게이션 바 버튼 색을 정하는 Android 로컬 모듈 (Kotlin) |
 
 ## 진행 단계
