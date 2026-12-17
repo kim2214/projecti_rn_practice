@@ -29,7 +29,7 @@ td:first-child { white-space: nowrap; font-weight: 600; }
 </style></head><body>
 
 <h1>React Native 학습 노트</h1>
-<div class="sub">Project I 팬앱(Flutter)을 React Native로 옮기며 정리 · 1~3단계(뼈대, 통합 LIVE, 멤버·프로필·스케줄) 기준 · 2026-12-09</div>
+<div class="sub">Project I 팬앱(Flutter)을 React Native로 옮기며 정리 · 1~4절은 1~3단계 기준(2026-12-09), 5~7절은 홈 위젯까지 마친 뒤 추가(2026-12-17)</div>
 
 <h2>1. React Native는 어떻게 동작하나</h2>
 <div class="flow">
@@ -99,7 +99,7 @@ td:first-child { white-space: nowrap; font-weight: 600; }
 <h3>불편했던 점</h3>
 <ul>
   <li><b>API가 빨리 바뀐다.</b> 예전 글의 예제가 그대로 통하지 않는 경우가 많았다. 탭의 import 경로, 갤러리 저장(<code>Asset.create</code>), 제스처(훅 방식), Firestore(modular)가 모두 최근에 바뀐 형태였고, 매번 설치된 타입 정의를 확인해야 했다.</li>
-  <li><b>네이티브와 만나는 곳에서 기기별 문제가 난다.</b> 다크 테마에서 시스템 내비게이션 바 색을 맞추려 두 가지를 시도했지만 Galaxy S10(Android 12)에서 먹히지 않아 되돌렸다. 화면을 직접 그리는 Flutter에서는 드문 종류의 문제다.</li>
+  <li><b>네이티브와 만나는 곳에서 기기별 문제가 난다.</b> 다크 테마에서 시스템 내비게이션 바 색을 맞추려 두 가지를 시도했지만 Galaxy S10(Android 12)에서 먹히지 않아 되돌렸다(나중에 Kotlin 모듈로 해결, 7절). 화면을 직접 그리는 Flutter에서는 드문 종류의 문제다.</li>
   <li><b>실행 중 타입 보장이 없다.</b> Firestore·치지직 응답은 손으로 검사해야 하고, 빠뜨리면 조용히 틀린 값이 화면에 간다.</li>
   <li><b>다시 그리기 규칙을 알아야 한다.</b> "값이 같으면 안 그린다"가 성능에는 좋지만 위의 경과 시간 버그처럼 놓치기 쉽다.</li>
   <li><b>개발 중 착시가 있다.</b> 실행 중에 쿼리 파일을 고치자 폴링이 두 번씩 나가는 것처럼 보였다. 앱을 새로 띄우면 정상이었다.</li>
@@ -107,7 +107,55 @@ td:first-child { white-space: nowrap; font-weight: 600; }
 </ul>
 </div>
 </div>
-<div class="note"><b>아직 판단하기 이른 것</b> — 푸시 알림(5단계)과 홈 위젯 백그라운드 갱신(6단계)은 원본에서 가장 어려웠던 부분이고 아직 옮기지 않았다. 네이티브에 깊이 들어가는 기능이라 위의 평가가 달라질 수 있다. 또 지금까지는 Android 기기 한 대에서만 확인했다.</div>
-<div class="foot">근거: 이 저장소의 커밋(1단계 8e445bc ~ 3단계 f17e3d1)과 실기기 확인 기록. 수치는 2026-12-09 시점의 코드 기준이며, 장단점은 3단계까지의 경험에 따른 평가다.</div>
+<div class="note"><b>그 뒤에 알게 된 것</b> — 이때는 홈 위젯의 백그라운드 갱신을 판단하기 이르다고 적었다. 옮겨 본 결과는 5~7절에 있다. 푸시 알림은 서버에 부담이 가는 기능이라 옮기지 않기로 했다.</div>
+</div>
+
+<div class="page2">
+<h2>5. 홈 위젯 — 앱 밖에 그리는 화면</h2>
+<p>위젯은 앱이 아니라 <b>런처(홈 화면 앱)</b>가 보여 준다. 런처는 내 JS를 실행해 주지 않으므로, 앱이 미리 그려 둔 결과를 건네야 한다. <code>react-native-android-widget</code>은 JSX를 <b>그림 한 장과 누를 수 있는 영역들</b>로 바꿔 Android에 넘긴다.</p>
+<table>
+  <tr><th>항목</th><th>앱 화면의 컴포넌트</th><th>위젯 컴포넌트 (<code>widget/live-widget.tsx</code>)</th></tr>
+  <tr><td>다시 그리기</td><td>상태가 바뀌면 React가 알아서</td><td>내가 부를 때만. 그래서 "3분 전" 대신 "10:39 기준"처럼 <b>멈춰 있어도 거짓이 안 되는 표기</b>를 쓴다</td></tr>
+  <tr><td>훅</td><td>자유롭게 쓴다</td><td>쓸 수 없다. 라이브러리가 컴포넌트를 일반 함수로 부른다. 훅을 끼워 넣는 React Compiler도 <code>'use no memo'</code>로 끈다</td></tr>
+  <tr><td>부품</td><td><code>View</code>, <code>Text</code></td><td><code>FlexWidget</code>, <code>TextWidget</code>만. 크기는 숫자로 받아 몇 줄이 들어갈지 직접 계산한다</td></tr>
+  <tr><td>누르기</td><td><code>onPress</code> 함수</td><td><code>OPEN_URI</code>, <code>OPEN_APP</code> 같은 정해진 동작. 앱이 꺼져 있어도 Android가 처리한다</td></tr>
+  <tr><td>테마</td><td>앱 안의 테마 설정</td><td>기기의 라이트·다크. 두 벌을 함께 넘기면 Android가 골라 보여 준다</td></tr>
+</table>
+<div class="note"><b>원본과 비교</b> — 원본은 같은 위젯에 Dart 226줄, Kotlin 162줄, 레이아웃 XML 245줄이 들었고 Dart와 Kotlin이 JSON 형식을 서로 맞춰야 했다. 여기서는 TypeScript 346줄이고 앱과 모델·색 정의를 같이 쓴다. 원본에만 있는 치지직 직접 조회와 푸시 갱신을 뺀 것이라 똑같은 범위의 비교는 아니다.</div>
+
+<h2>6. 백그라운드 실행 — 앱이 꺼져 있을 때 JS 돌리기</h2>
+<div class="flow">
+  <div><b>① Android 알람</b>위젯을 놓은 기기에서만 약 30분마다 갱신 신호를 보낸다. 배터리 때문에 최대 20여 분 늦을 수 있다.</div><span>→</span>
+  <div><b>② WorkManager</b>꺼진 앱의 프로세스를 띄우고 작업을 맡긴다.</div><span>→</span>
+  <div><b>③ Headless JS</b>화면 없이 JS만 실행한다. <code>index.ts</code>에 등록한 함수가 불린다.</div><span>→</span>
+  <div><b>④ 조회 후 그리기</b>Firestore 문서 1건을 읽어 위젯을 새로 그리고 끝난다.</div>
+</div>
+<ul>
+  <li><b>등록은 진입 파일에서 한다.</b> 이때는 <code>src/app/</code>의 화면이 그려지지 않는다. 화면 안에서 등록하면 앱을 켰을 때만 동작하므로 <code>package.json</code>의 <code>main</code>을 <code>index.ts</code>로 바꿨다.</li>
+  <li><b>메모리에는 아무것도 없다.</b> 새 프로세스라 쿼리 캐시가 비어 있다. 다시 쓸 값은 AsyncStorage에 남긴다.</li>
+  <li><b>조회 수를 먼저 센다.</b> 기기마다 저절로 돌기 때문에 요청 하나가 "위젯 수 × 하루 48번"이 된다. 5분 안에 확인한 값은 다시 쓰고, 앱이 켜져 있을 때는 앱이 받은 현황을 넘긴다.</li>
+  <li><b>모르면 모른다고 한다.</b> 서버 집계가 멈추면 옛 목록도 "모두 휴식 중"도 거짓일 수 있어 "상태를 확인할 수 없어요"를 따로 둔다.</li>
+</ul>
+<p><b>실측</b> (Galaxy S10, 릴리스 빌드): 앱이 꺼진 상태에서 10:39:00에 신호가 왔고, 약 3초 뒤 위젯이 바뀌었다.</p>
+
+<h2>7. 릴리스 빌드와 네이티브 모듈</h2>
+<table>
+  <tr><th>항목</th><th>개발 빌드</th><th>릴리스 빌드</th></tr>
+  <tr><td>JS의 위치</td><td>PC의 Metro에서 받아 온다</td><td>APK 안에 들어 있다</td></tr>
+  <tr><td>Metro가 꺼지면</td><td>앱이 안 열리고 위젯도 갱신되지 않는다</td><td>상관없다. 위젯은 이 빌드로 확인해야 실제와 같다</td></tr>
+  <tr><td>만들기</td><td><code>npx expo run:android</code></td><td><code>npx expo run:android --variant release</code></td></tr>
+</table>
+<div class="cols">
+<div>
+<h3>릴리스에서만 드러난 문제</h3>
+<p>개발 빌드는 멀쩡한데 릴리스 번들이 <code>window is not defined</code>로 실패했다. <code>app.json</code>의 <code>web.output</code>이 템플릿 기본값 <code>server</code>라, 화면 코드를 PC의 Node에서도 실행했기 때문이다. <code>single</code>로 바꿔 해결했다. 릴리스 빌드는 일찍 한 번 만들어 보는 편이 낫다.</p>
+</div>
+<div>
+<h3>Kotlin이 필요했던 한 곳</h3>
+<p>4절의 내비게이션 바는 Android API를 직접 부르는 46줄짜리 Kotlin 모듈(<code>modules/system-bars/</code>)로 풀었다. 로컬 Expo 모듈은 폴더만 두면 자동으로 연결되고, <code>android/</code>를 새로 만들어도 사라지지 않는다.</p>
+</div>
+</div>
+<div class="note"><b>확인할 때의 함정</b> — 최신 Android는 강제 종료(<code>am force-stop</code>)한 앱의 위젯을 회색으로 막는다. 평소처럼 정리된 상태는 <code>am kill</code>로 만든다. 주기를 기다리지 않고 갱신 신호를 받으려면 재부팅하면 된다.</div>
+<div class="foot">근거: 이 저장소의 커밋(1단계 8e445bc ~ 패키지 업데이트 9f8d2a5)과 기기 확인 기록. 1~4절의 수치와 평가는 2026-12-09, 5~7절은 2026-12-17 시점이다. 위젯은 Galaxy S10(Android 12)과 에뮬레이터에서 확인했다.</div>
 </div>
 </body></html>
