@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { EMPTY_SNAPSHOT, refreshLive, type LiveSnapshot } from '@/model/live-poll';
 import { createChzzkService } from '@/services/chzzk';
 import { fetchLiveAggregate } from '@/services/firestore';
+import { pushLiveWidget } from '@/widget/live-widget-service';
 
 /** 앱 전체가 함께 쓰는 쿼리 캐시 (Flutter 앱에서는 GetX 컨트롤러가 들고 있던 캐시). */
 export const queryClient = new QueryClient();
@@ -48,12 +49,16 @@ export function useLiveSnapshot() {
   const client = useQueryClient();
   return useQuery({
     queryKey: LIVE_QUERY_KEY,
-    queryFn: () =>
-      refreshLive({
+    queryFn: async () => {
+      const snapshot = await refreshLive({
         fetchAggregate: fetchLiveAggregate,
         fetchLiveStatus: chzzk.fetchLiveStatus,
         previous: client.getQueryData<LiveSnapshot>(LIVE_QUERY_KEY) ?? EMPTY_SNAPSHOT,
-      }),
+      });
+      // 같은 현황을 홈 화면 위젯에도 보낸다. 화면이 기다릴 일은 아니다.
+      void pushLiveWidget(snapshot);
+      return snapshot;
+    },
     refetchInterval: LIVE_REFRESH_INTERVAL_MS,
     // 오프라인이어도 실행해 "확인 불가" 현황을 만든다 (기본값은 연결될 때까지 대기).
     networkMode: 'always',

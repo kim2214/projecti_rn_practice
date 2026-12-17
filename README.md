@@ -6,6 +6,7 @@ Flutter로 만든 Project I(프로젝트아이) 비공식 팬앱(`../honeyz_fana
 - 상태 관리: Zustand (설정은 AsyncStorage에 저장)
 - 서버 데이터: TanStack Query (라이브 현황 2분 폴링, 앱이 보일 때만. YouTube 영상 목록은 기기에도 저장)
 - 차트: `react-native-svg`(팔로워 선 그래프)와 View(시청자 막대)
+- 홈 위젯: `react-native-android-widget`. 30분마다 서버 집계 문서 1건만 읽고(위젯을 놓은 기기만), 앱을 쓰는 동안에는 앱이 받은 현황을 그대로 쓴다
 - Firebase: React Native Firebase의 Firestore (읽기 전용). `google-services.json`은 저장소에 올리지 않으므로 Firebase 콘솔에서 받아 프로젝트 루트에 둔다
 - Android 패키지명: `com.devkim.projecti_rn` (출시된 앱과 나란히 설치 가능)
 
@@ -16,6 +17,8 @@ export ANDROID_HOME=~/Android/Sdk
 npx expo run:android   # 개발 빌드를 만들어 기기·에뮬레이터에 설치
 npx expo start         # 이후에는 개발 서버만 띄우면 된다
 ```
+
+개발 빌드는 개발 서버가 꺼져 있으면 홈 위젯도 갱신되지 않는다. 위젯을 계속 써 보려면 릴리스 빌드(`npx expo run:android --variant release`)를 설치한다.
 
 ## 검사
 
@@ -37,6 +40,7 @@ npm test
 | `src/store/` | 기기에 저장되는 값 (선택한 그룹·테마 모드, 최애 멤버)와 YouTube 탭의 선택(저장 안 함) |
 | `src/theme/` | 색·테마 모드 |
 | `src/components/` | 공용 컴포넌트, `home/` 홈 화면의 섹션 |
+| `src/widget/` | Android 홈 위젯의 모양과 갱신 (백그라운드 작업 등록은 루트 `index.ts`) |
 | `modules/system-bars/` | 하단 내비게이션 바 버튼 색을 정하는 Android 로컬 모듈 (Kotlin) |
 
 ## 진행 단계
@@ -47,7 +51,7 @@ npm test
 4. [x] YouTube 탭 · 차트
 5. [x] 홈 대시보드 (방송 중 · 최애 · 오늘 방송 · 생일 · 최신 영상)
 6. [x] 세 번째 그룹 라임솔트 추가
-7. [ ] 홈 위젯
+7. [x] 홈 위젯 "지금 방송 중" (Android)
 
 푸시 알림은 서버에 직접 부담이 가는 기능이라 넣지 않습니다.
 

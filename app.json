@@ -18,7 +18,7 @@
       "googleServicesFile": "./google-services.json"
     },
     "web": {
-      "output": "server",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -37,6 +37,25 @@
         "expo-media-library",
         {
           "granularPermissions": []
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "LiveStatus",
+              "label": "지금 방송 중",
+              "description": "지금 방송 중인 멤버를 홈 화면에서 바로 확인합니다.",
+              "previewImage": "./assets/images/widget/live_status_preview.png",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
         }
       ]
     ],
