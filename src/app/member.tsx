@@ -125,7 +125,13 @@ function MemberProfile({ member }: { member: Member }) {
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
-          <RefreshControl refreshing={pulling} onRefresh={onRefresh} colors={[ink]} tintColor={ink} />
+          <RefreshControl
+            refreshing={pulling}
+            onRefresh={onRefresh}
+            colors={[ink]}
+            tintColor={ink}
+            progressBackgroundColor={colors.surface}
+          />
         }>
         <ProfileCard member={member} streamer={streamer} />
         {status && isLive(status) ? (

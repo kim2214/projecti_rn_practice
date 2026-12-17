@@ -17,6 +17,13 @@ export const AppColors = {
   acaxiaTextLight: '#5A60B8',
   /** 아카시아 브랜드색(라일락) 면 위의 글자. 흰 글자는 대비 1.5:1이라 쓰지 않는다. */
   onAcaxia: '#15184A',
+  // 라임솔트: 공식 상징색을 확인하지 못해 원본 앱이 그룹 이름에서 따온 임시 색이다.
+  lymslt: '#C6F24E',
+  lymsltDark: '#B0DC3A',
+  /** 라임색 면 위의 글자. 흰 글자는 대비 1.3:1이라 쓰지 않는다. */
+  onLymslt: '#1E2B00',
+  /** 밝은 배경 위 라임솔트 글자·아이콘. */
+  lymsltTextLight: '#4F7A00',
 
   // 시맨틱
   projectI: '#31BDEF',
@@ -28,9 +35,27 @@ export const AppColors = {
   onBirthday: '#4A2C00',
 } as const;
 
-const BRAND: Record<GroupId, { color: string; onColor: string }> = {
-  honeyz: { color: AppColors.honeyz, onColor: AppColors.onHoneyz },
-  acaxia: { color: AppColors.acaxia, onColor: AppColors.onAcaxia },
+type Brand = { color: string; onColor: string; inkLight: string; inkDark: string };
+
+const BRAND: Record<GroupId, Brand> = {
+  honeyz: {
+    color: AppColors.honeyz,
+    onColor: AppColors.onHoneyz,
+    inkLight: AppColors.honeyzTextLight,
+    inkDark: AppColors.honeyzDark,
+  },
+  acaxia: {
+    color: AppColors.acaxia,
+    onColor: AppColors.onAcaxia,
+    inkLight: AppColors.acaxiaTextLight,
+    inkDark: AppColors.acaxiaText,
+  },
+  lymslt: {
+    color: AppColors.lymslt,
+    onColor: AppColors.onLymslt,
+    inkLight: AppColors.lymsltTextLight,
+    inkDark: AppColors.lymsltDark,
+  },
 };
 
 /** 그룹 브랜드색. */
@@ -80,8 +105,6 @@ export const darkPalette: Palette = {
   divider: '#33363F',
 };
 
-/** 흰 배경 위 그룹색 글자·아이콘 톤. 브랜드색 그대로는 밝은 배경에서 흐리다. */
-export function groupInk(group: GroupId, isDark: boolean): string {
-  if (group === 'honeyz') return isDark ? AppColors.honeyzDark : AppColors.honeyzTextLight;
-  return isDark ? AppColors.acaxiaText : AppColors.acaxiaTextLight;
-}
+/** 페이지 배경 위 그룹색 글자·아이콘 톤. 브랜드색 그대로는 밝은 배경에서 흐리다. */
+export const groupInk = (group: GroupId, isDark: boolean) =>
+  isDark ? BRAND[group].inkDark : BRAND[group].inkLight;

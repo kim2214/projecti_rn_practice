@@ -15,7 +15,7 @@ export type Member = {
   youtubeChannelId: string;
 };
 
-/** 그룹별 멤버 카탈로그. 원본 `GlobalController.honeyzMembers`/`acaxiaMembers`와 같은 값·순서. */
+/** 그룹별 멤버 카탈로그. 원본 `lib/model/member_catalog.dart`와 같은 값·순서. */
 export const MEMBERS: Record<GroupId, readonly Member[]> = {
   honeyz: [
     {
@@ -89,6 +89,36 @@ export const MEMBERS: Record<GroupId, readonly Member[]> = {
       group: 'acaxia',
       chzzkBroadcastId: 'f36320c432d9f06095ce2cfbbf681c26',
       youtubeChannelId: 'UC-9fPSlVjMqG3zwbRT2XhXA',
+    },
+  ],
+  lymslt: [
+    {
+      key: 'ziyu',
+      name: '지유',
+      group: 'lymslt',
+      chzzkBroadcastId: 'd49ea46669f01de0bad6dbeb197c14fd',
+      youtubeChannelId: 'UCoiobPII1RabqfDv41VxrJg',
+    },
+    {
+      key: 'chaerin',
+      name: '채린',
+      group: 'lymslt',
+      chzzkBroadcastId: '10c977b83435df8a3f216b4f81e6bf13',
+      youtubeChannelId: 'UCzafnOGhtBvE8ZkZSLwGZ9A',
+    },
+    {
+      key: 'kaya',
+      name: '카야',
+      group: 'lymslt',
+      chzzkBroadcastId: 'ddcb26d75f28402d77bfc943c4aed575',
+      youtubeChannelId: 'UCS9NBu_YZbODJoMR2n--Hnw',
+    },
+    {
+      key: 'youngyoung',
+      name: '영영',
+      group: 'lymslt',
+      chzzkBroadcastId: '933988403fe8a6b724920aee3e190dfe',
+      youtubeChannelId: 'UCgwsiRyUBAteGNXEBanpoUw',
     },
   ],
 };

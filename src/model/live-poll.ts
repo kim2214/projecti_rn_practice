@@ -58,8 +58,14 @@ export type LiveSnapshot = {
   lastSessions: Record<string, LiveSession>;
 };
 
+const emptyStatuses = (): Record<GroupId, LiveStatusMap> => ({
+  honeyz: {},
+  acaxia: {},
+  lymslt: {},
+});
+
 export const EMPTY_SNAPSHOT: LiveSnapshot = {
-  statuses: { honeyz: {}, acaxia: {} },
+  statuses: emptyStatuses(),
   observedAt: {},
   unavailableGroups: [],
   source: 'direct',
@@ -67,7 +73,7 @@ export const EMPTY_SNAPSHOT: LiveSnapshot = {
 };
 
 /**
- * 두 그룹 전원을 동시에 조회해 직전 현황(`previous`)과 합친 새 현황을 만든다.
+ * 모든 그룹 전원을 동시에 조회해 직전 현황(`previous`)과 합친 새 현황을 만든다.
  * 직전 현황을 고치지 않고 새 객체를 돌려주므로 그대로 쿼리 캐시에 넣을 수 있다.
  */
 export async function pollAllGroups(
@@ -112,7 +118,7 @@ export async function pollAllGroups(
 export type LiveMemberEntry = { member: Member; status: LiveStatus };
 
 /**
- * 두 그룹을 합친 현재 방송 중 멤버 목록. 카탈로그를 돌며 key로 상태를 찾으므로
+ * 모든 그룹을 합친 현재 방송 중 멤버 목록. 카탈로그를 돌며 key로 상태를 찾으므로
  * 멤버 추가·순서 변경에도 어긋나지 않는다. 시청자 수 내림차순(없으면 0으로 보아 뒤로).
  */
 export function liveMembersAcrossGroups(
@@ -153,7 +159,7 @@ export function isAggregateStale(
  */
 export function liveStatusesFromAggregate(members: unknown): Record<GroupId, LiveStatusMap> | null {
   if (!isRecord(members)) return null;
-  const statuses: Record<GroupId, LiveStatusMap> = { honeyz: {}, acaxia: {} };
+  const statuses = emptyStatuses();
   for (const group of GROUP_IDS) {
     for (const member of MEMBERS[group]) {
       try {

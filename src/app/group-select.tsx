@@ -2,8 +2,8 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GROUP_IDS, GROUPS, type GroupId } from '@/model/group';
 import { useSettings } from '@/store/settings';
@@ -13,11 +13,17 @@ import { useAppColors } from '@/theme/use-app-colors';
 const LOGOS: Record<GroupId, number> = {
   honeyz: require('@/assets/images/groups/honeyz_logo.png'),
   acaxia: require('@/assets/images/groups/acaxia_logo.png'),
+  lymslt: require('@/assets/images/groups/lymslt_logo.png'),
 };
+
+/** 카드 3장과 넉넉한 여백이 한 화면에 들어가는 높이. 이보다 낮으면 여백을 줄인다. */
+const ROOMY_HEIGHT = 740;
 
 export default function GroupSelectScreen() {
   const colors = useAppColors();
   const selectGroup = useSettings((s) => s.selectGroup);
+  const insets = useSafeAreaInsets();
+  const compact = useWindowDimensions().height - insets.top - insets.bottom < ROOMY_HEIGHT;
 
   const enter = (group: GroupId) => {
     selectGroup(group);
@@ -26,24 +32,34 @@ export default function GroupSelectScreen() {
 
   return (
     <LinearGradient
-      // 양 끝에 두 그룹 색을 옅게(#1E = 약 12%) 깐다.
-      colors={[`${AppColors.honeyz}1E`, colors.bg, `${AppColors.acaxia}1E`]}
-      locations={[0, 0.5, 1]}
+      // 배경 양 끝에 그룹 색을 옅게(#1E = 약 12%) 깐다.
+      colors={[
+        `${AppColors.honeyz}1E`,
+        colors.bg,
+        `${AppColors.acaxia}1E`,
+        `${AppColors.lymslt}1E`,
+      ]}
+      locations={[0, 0.4, 0.7, 1]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={[styles.fill, { backgroundColor: colors.bg }]}>
-      <SafeAreaView style={styles.content}>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.textMain }]}>
-          그룹 선택
-        </Text>
-        <View style={styles.cards}>
-          {GROUP_IDS.map((id) => (
-            <GroupCard key={id} group={id} onPress={() => enter(id)} />
-          ))}
-        </View>
-        <Text style={[styles.footer, { color: colors.textFaint }]}>
-          그룹을 선택하면 방송·스케줄·영상을 볼 수 있어요.
-        </Text>
+      <SafeAreaView style={styles.fill}>
+        {/* 카드는 남는 높이를 나눠 갖고, 모자라면(작은 화면·큰 글꼴) 내용 크기로 두고 스크롤한다. */}
+        <ScrollView contentContainerStyle={styles.content}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, compact && styles.titleCompact, { color: colors.textMain }]}>
+            그룹 선택
+          </Text>
+          <View style={[styles.cards, compact && styles.cardsCompact]}>
+            {GROUP_IDS.map((id) => (
+              <GroupCard key={id} group={id} onPress={() => enter(id)} />
+            ))}
+          </View>
+          <Text style={[styles.footer, compact && styles.footerCompact, { color: colors.textFaint }]}>
+            그룹을 선택하면 방송·스케줄·영상을 볼 수 있어요.
+          </Text>
+        </ScrollView>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -75,7 +91,13 @@ function GroupCard({ group, onPress }: { group: GroupId; onPress: () => void }) 
         </View>
         <View style={styles.cardText}>
           <Text style={[styles.cardLabelEn, { color: foreground }]}>{labelEn}</Text>
-          <Text style={[styles.cardLabel, { color: foreground }]}>{label}</Text>
+          {/* 좁은 화면에서 이름이 글자 중간에 끊기지 않게 한 줄에 맞춰 줄인다. */}
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[styles.cardLabel, { color: foreground }]}>
+            {label}
+          </Text>
           <View style={styles.enterChip}>
             <MaterialIcons name="arrow-forward" size={16} color={foreground} />
             <Text style={[styles.enterText, { color: foreground }]}>들어가기</Text>
@@ -88,7 +110,7 @@ function GroupCard({ group, onPress }: { group: GroupId; onPress: () => void }) 
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { flex: 1, paddingHorizontal: 24, paddingVertical: 20 },
+  content: { flexGrow: 1, paddingHorizontal: 24, paddingVertical: 20 },
   title: {
     marginTop: 56,
     marginBottom: 50,
@@ -97,11 +119,14 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     textAlign: 'center',
   },
-  cards: { flex: 1, gap: 20 },
+  titleCompact: { marginTop: 8, marginBottom: 20 },
+  cards: { flexGrow: 1, gap: 20 },
+  cardsCompact: { gap: 12 },
   footer: { marginTop: 30, marginBottom: 20, fontSize: 13, fontWeight: '500', textAlign: 'center' },
-  card: { flex: 1, borderRadius: 24 },
+  footerCompact: { marginTop: 16, marginBottom: 4 },
+  card: { flexGrow: 1, borderRadius: 24 },
   cardInner: {
-    flex: 1,
+    flexGrow: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 20,

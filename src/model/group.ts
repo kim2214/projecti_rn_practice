@@ -17,13 +17,19 @@ export const GROUPS = {
     labelEn: 'ACAXIA',
     scheduleCollection: 'schedule_acaxia',
   },
+  lymslt: {
+    id: 'lymslt',
+    label: '라임솔트',
+    labelEn: 'LYMSLT',
+    scheduleCollection: 'schedule_lymslt',
+  },
 } as const;
 
 export type GroupId = keyof typeof GROUPS;
 export type Group = (typeof GROUPS)[GroupId];
 
 /** 화면에 보여 주는 순서. */
-export const GROUP_IDS: readonly GroupId[] = ['honeyz', 'acaxia'];
+export const GROUP_IDS: readonly GroupId[] = ['honeyz', 'acaxia', 'lymslt'];
 
 /** `id` 문자열로 그룹을 찾는다. 없거나 모르는 값이면 null. */
 export function groupFromId(id: string | null | undefined): Group | null {

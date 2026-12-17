@@ -16,7 +16,7 @@ import { daysUntilBirthday } from '@/model/streamer';
 import { useStreamers } from '@/query/firestore';
 import { useLiveSnapshot } from '@/query/live';
 import { useSettings } from '@/store/settings';
-import { groupColor } from '@/theme/colors';
+import { groupInk } from '@/theme/colors';
 import { useAppColors } from '@/theme/use-app-colors';
 
 /**
@@ -37,7 +37,7 @@ export default function MembersScreen() {
   // 한 줄을 다 차지한다.
   const { width } = useWindowDimensions();
   const cardWidth = (width - PADDING * 2 - GAP) / 2;
-  const accent = groupColor(group);
+  const ink = groupInk(group, colors.isDark);
 
   const onRefresh = async () => {
     setPulling(true);
@@ -58,13 +58,19 @@ export default function MembersScreen() {
       columnWrapperStyle={styles.row}
       extraData={[streamers.dataUpdatedAt, live.dataUpdatedAt]}
       refreshControl={
-        <RefreshControl refreshing={pulling} onRefresh={onRefresh} colors={[accent]} tintColor={accent} />
+        <RefreshControl
+          refreshing={pulling}
+          onRefresh={onRefresh}
+          colors={[ink]}
+          tintColor={ink}
+          progressBackgroundColor={colors.surface}
+        />
       }
       ListHeaderComponent={
         <View style={styles.header}>
           <Text style={[styles.count, { color: colors.textMain }]}>멤버 {members.length}명</Text>
           {streamers.isPending ? (
-            <ActivityIndicator size="small" color={accent} />
+            <ActivityIndicator size="small" color={ink} />
           ) : (
             <Text style={[styles.hint, { color: colors.textFaint }]}>
               {/* 프로필을 못 읽어도 카드는 카탈로그로 그려지므로 안내만 한다. */}

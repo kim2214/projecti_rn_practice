@@ -14,7 +14,7 @@ import { HomeVideosSection } from '@/components/home/home-videos-section';
 import type { GroupId } from '@/model/group';
 import { refreshHome } from '@/query/home';
 import { useSettings } from '@/store/settings';
-import { AppColors, groupColor, onGroupColor } from '@/theme/colors';
+import { AppColors, groupColor, groupInk, onGroupColor } from '@/theme/colors';
 import { useAppColors } from '@/theme/use-app-colors';
 
 /**
@@ -27,7 +27,7 @@ export default function HomeScreen() {
   const client = useQueryClient();
   const group = useSettings((s) => s.selectedGroup) ?? 'honeyz';
   const [pulling, setPulling] = useState(false);
-  const accent = groupColor(group);
+  const ink = groupInk(group, colors.isDark);
 
   const onRefresh = async () => {
     setPulling(true);
@@ -45,7 +45,13 @@ export default function HomeScreen() {
       style={{ backgroundColor: colors.bg }}
       contentContainerStyle={styles.content}
       refreshControl={
-        <RefreshControl refreshing={pulling} onRefresh={onRefresh} colors={[accent]} tintColor={accent} />
+        <RefreshControl
+          refreshing={pulling}
+          onRefresh={onRefresh}
+          colors={[ink]}
+          tintColor={ink}
+          progressBackgroundColor={colors.surface}
+        />
       }>
       <HomeLiveSection group={group} />
       <HomeFavoritesSection group={group} />
@@ -60,6 +66,7 @@ export default function HomeScreen() {
 const BANNER_END: Record<GroupId, string> = {
   honeyz: AppColors.honeyzDark,
   acaxia: AppColors.acaxiaDark,
+  lymslt: AppColors.lymsltDark,
 };
 
 function ScheduleBanner({ group }: { group: GroupId }) {

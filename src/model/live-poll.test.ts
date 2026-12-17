@@ -15,6 +15,8 @@ import {
 import { CLOSED, isLive, type LiveStatus } from './live-status';
 import { MEMBERS } from './member';
 
+const ALL_MEMBERS = Object.values(MEMBERS).flat();
+
 const live = (over: { status?: string; viewers?: number | null } = {}): LiveStatus => ({
   ...CLOSED,
   status: over.status ?? 'CLOSE',
@@ -23,10 +25,11 @@ const live = (over: { status?: string; viewers?: number | null } = {}): LiveStat
 
 // honeyz: [허니츄러스, 아야, 담유이, 디디디용, 오화요]
 // acaxia: [포포포포, 비올레타 모네, 블레어 로즈, 하시요, 류시호]
+// lymslt: [지유, 채린, 카야, 영영]
 
 describe('liveMembersAcrossGroups', () => {
   const names = (honeyz: LiveStatusMap, acaxia: LiveStatusMap = {}) =>
-    liveMembersAcrossGroups({ honeyz, acaxia }).map((e) => e.member.name);
+    liveMembersAcrossGroups({ honeyz, acaxia, lymslt: {} }).map((e) => e.member.name);
 
   it('방송 중(OPEN)인 멤버만 포함하고 시청자 수 내림차순 정렬', () => {
     const result = liveMembersAcrossGroups({
@@ -35,10 +38,16 @@ describe('liveMembersAcrossGroups', () => {
         damyui: live({ status: 'OPEN', viewers: 500 }),
       },
       acaxia: { popopopo: live({ status: 'OPEN', viewers: 300 }) },
+      lymslt: { kaya: live({ status: 'OPEN', viewers: 200 }) },
     });
 
-    expect(result.map((e) => e.member.name)).toEqual(['담유이', '포포포포', '허니츄러스']);
-    expect(result.map((e) => e.member.group)).toEqual(['honeyz', 'acaxia', 'honeyz']);
+    expect(result.map((e) => e.member.name)).toEqual(['담유이', '포포포포', '카야', '허니츄러스']);
+    expect(result.map((e) => e.member.group)).toEqual([
+      'honeyz',
+      'acaxia',
+      'lymslt',
+      'honeyz',
+    ]);
   });
 
   it('폴링 전(빈 맵)이면 빈 목록', () => {
@@ -130,7 +139,7 @@ describe('mergeDirectPoll (직접 폴링 실패 처리)', () => {
 describe('pollAllGroups', () => {
   const open = live({ status: 'OPEN', viewers: 1 });
   const idOf = (key: string) =>
-    [...MEMBERS.honeyz, ...MEMBERS.acaxia].find((m) => m.key === key)!.chzzkBroadcastId;
+    ALL_MEMBERS.find((m) => m.key === key)!.chzzkBroadcastId;
 
   it('전원을 조회해 그룹별로 채우고 성공한 멤버의 확인 시각을 남긴다', async () => {
     const snapshot = await pollAllGroups(
@@ -168,7 +177,7 @@ describe('pollAllGroups', () => {
     // 계속 실패해 기준(5분)을 넘기면 CLOSE로 만료한다.
     const third = await pollAllGroups(async () => null, second, () => STATUS_MAX_AGE_MS + 1);
     expect(isLive(third.statuses.acaxia.popopopo)).toBe(false);
-    expect(third.unavailableGroups).toEqual(['honeyz', 'acaxia']);
+    expect(third.unavailableGroups).toEqual(['honeyz', 'acaxia', 'lymslt']);
   });
 });
 
@@ -178,7 +187,7 @@ describe('서버 집계 문서', () => {
   // 서버는 매 주기 전원을 기록한다.
   const fullMembers = () =>
     Object.fromEntries(
-      [...MEMBERS.honeyz, ...MEMBERS.acaxia].map((m) => [m.key, { status: 'CLOSE' }]),
+      ALL_MEMBERS.map((m) => [m.key, { status: 'CLOSE' }]),
     ) as Record<string, unknown>;
 
   it('isAggregateStale: Timestamp가 기준보다 오래되면 true, Timestamp가 아니면 false', () => {
@@ -207,8 +216,9 @@ describe('서버 집계 문서', () => {
   });
 
   it('한 그룹이라도 비면 null (직접 조회로 폴백)', () => {
-    const onlyHoneyz = Object.fromEntries(MEMBERS.honeyz.map((m) => [m.key, { status: 'CLOSE' }]));
-    expect(liveStatusesFromAggregate(onlyHoneyz)).toBeNull();
+    const withoutLymslt = fullMembers();
+    for (const m of MEMBERS.lymslt) delete withoutLymslt[m.key];
+    expect(liveStatusesFromAggregate(withoutLymslt)).toBeNull();
     expect(liveStatusesFromAggregate({})).toBeNull();
     expect(liveStatusesFromAggregate(undefined)).toBeNull();
   });
@@ -276,7 +286,7 @@ describe('오늘 방송했어요', () => {
   it('오늘 끝난 방송만 최신순으로, 다시 방송 중이거나 다른 그룹이면 뺀다', () => {
     const snapshot = {
       ...EMPTY_SNAPSHOT,
-      statuses: { honeyz: { honeychurros: live({ status: 'OPEN' }) }, acaxia: {} },
+      statuses: { honeyz: { honeychurros: live({ status: 'OPEN' }) }, acaxia: {}, lymslt: {} },
       lastSessions: lastSessionsFromAggregate({
         ayauke: endedAt(28, 15),
         damyui: endedAt(28, 21),

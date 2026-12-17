@@ -13,4 +13,8 @@ export const PROFILE_IMAGES: Record<string, number> = {
   blaireRose: require('@/assets/images/members/acaxia/blaireRose_profile.png'),
   hasiyo: require('@/assets/images/members/acaxia/hasiyo_profile.png'),
   ryushiho: require('@/assets/images/members/acaxia/ryushiho_profile.png'),
+  ziyu: require('@/assets/images/members/lymslt/ziyu_profile.webp'),
+  chaerin: require('@/assets/images/members/lymslt/chaerin_profile.webp'),
+  kaya: require('@/assets/images/members/lymslt/kaya_profile.webp'),
+  youngyoung: require('@/assets/images/members/lymslt/youngyoung_profile.webp'),
 };

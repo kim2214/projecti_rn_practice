@@ -38,7 +38,7 @@ export function useAppFocusForQueries() {
 }
 
 /**
- * 두 그룹의 라이브 현황. 화면에 보이는 동안 2분마다 갱신된다.
+ * 모든 그룹의 라이브 현황. 화면에 보이는 동안 2분마다 갱신된다.
  * 서버 집계 문서를 먼저 읽고, 쓸 수 없으면 치지직을 직접 조회한다.
  *
  * 조회 실패는 던지지 않고 현황 안(`unavailableGroups`)에 담기므로 `isError`가

@@ -57,8 +57,8 @@ export default function LiveScreen() {
 
   return (
     <LinearGradient
-      colors={[`${AppColors.live}14`, colors.bg, `${AppColors.acaxia}14`]}
-      locations={[0, 0.4, 1]}
+      colors={[`${AppColors.live}14`, colors.bg, `${AppColors.acaxia}14`, `${AppColors.lymslt}14`]}
+      locations={[0, 0.4, 0.7, 1]}
       style={[styles.fill, { backgroundColor: colors.bg }]}>
       <SafeAreaView style={styles.fill}>
         <View style={styles.appBar}>

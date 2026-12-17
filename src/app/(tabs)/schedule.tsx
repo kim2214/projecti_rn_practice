@@ -19,7 +19,7 @@ import { PROFILE_IMAGES } from '@/model/member-images';
 import { hasScheduleImage, scheduleStatusLabel, type Schedule } from '@/model/schedule';
 import { useSchedules } from '@/query/firestore';
 import { useSettings } from '@/store/settings';
-import { groupColor, groupInk } from '@/theme/colors';
+import { groupInk } from '@/theme/colors';
 import { useAppColors } from '@/theme/use-app-colors';
 
 /**
@@ -32,7 +32,6 @@ export default function ScheduleScreen() {
   const group = useSettings((s) => s.selectedGroup) ?? 'honeyz';
   const schedules = useSchedules(group);
   const [pulling, setPulling] = useState(false);
-  const accent = groupColor(group);
   const ink = groupInk(group, colors.isDark);
 
   const onRefresh = async () => {
@@ -50,7 +49,7 @@ export default function ScheduleScreen() {
     return (
       <View style={[styles.center, { backgroundColor: colors.bg }]}>
         {schedules.isPending ? (
-          <ActivityIndicator size="large" color={accent} />
+          <ActivityIndicator size="large" color={ink} />
         ) : (
           <>
             <StatusMessage
@@ -81,7 +80,13 @@ export default function ScheduleScreen() {
       keyExtractor={(m) => m.key}
       extraData={schedules.dataUpdatedAt}
       refreshControl={
-        <RefreshControl refreshing={pulling} onRefresh={onRefresh} colors={[accent]} tintColor={accent} />
+        <RefreshControl
+          refreshing={pulling}
+          onRefresh={onRefresh}
+          colors={[ink]}
+          tintColor={ink}
+          progressBackgroundColor={colors.surface}
+        />
       }
       ListHeaderComponent={
         <View style={styles.header}>
