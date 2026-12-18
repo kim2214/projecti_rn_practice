@@ -144,7 +144,13 @@ function MemberProfile({ member }: { member: Member }) {
             <FollowerTrendChart points={followers.data} color={groupColor(group)} ink={ink} />
           </View>
         ) : null}
-        <SocialSection member={member} streamer={streamer} />
+        <SocialSection
+          member={member}
+          streamer={streamer}
+          // 받은 값이 없을 때만 따진다. 전에 받은 프로필이 있으면 실패해도 그 링크를 보여 준다.
+          state={streamers.data ? 'ready' : streamers.isError ? 'error' : 'loading'}
+          onRetry={() => streamers.refetch()}
+        />
         {sessions.data && sessions.data.length > 0 ? (
           <HistorySection member={member} sessions={sessions.data} />
         ) : null}
@@ -247,8 +253,21 @@ type SocialLink = {
 /**
  * SNS & 채널 — 치지직·YouTube·X는 항상, 카페·디스코드는 프로필에 값이 있는
  * 멤버만 보인다 (없는 멤버가 대부분이라 빈 카드를 늘어놓지 않는다).
+ *
+ * 프로필을 아직 못 받았거나 받지 못했으면 링크가 없는 게 아니므로
+ * "등록된 링크가 없어요" 대신 그 상태를 알린다.
  */
-function SocialSection({ member, streamer }: { member: Member; streamer: Streamer }) {
+function SocialSection({
+  member,
+  streamer,
+  state,
+  onRetry,
+}: {
+  member: Member;
+  streamer: Streamer;
+  state: 'loading' | 'error' | 'ready';
+  onRetry: () => void;
+}) {
   const colors = useAppColors();
   const ink = groupInk(member.group, colors.isDark);
   const brandIcon = (source: number) => (
@@ -277,6 +296,12 @@ function SocialSection({ member, streamer }: { member: Member; streamer: Streame
     openExternalUrl(link.url);
   };
 
+  const emptyText = {
+    loading: '불러오는 중…',
+    error: '링크를 불러오지 못했어요',
+    ready: '등록된 링크가 없어요',
+  }[state];
+
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
       <SectionTitle icon="link" title="SNS & 채널" color={ink} />
@@ -296,12 +321,18 @@ function SocialSection({ member, streamer }: { member: Member; streamer: Streame
           <View style={styles.fill}>
             <Text style={[styles.linkName, { color: colors.textMain }]}>{link.name}</Text>
             <Text style={[styles.faint, { color: colors.textFaint }]}>
-              {link.url ? link.description : '등록된 링크가 없어요'}
+              {link.url ? link.description : emptyText}
             </Text>
           </View>
           <MaterialIcons name="arrow-forward" size={18} color={colors.textFaint} />
         </Pressable>
       ))}
+      {state === 'error' ? (
+        <Pressable accessibilityRole="button" onPress={onRetry} style={styles.retry}>
+          <MaterialIcons name="refresh" size={18} color={ink} />
+          <Text style={[styles.more, { color: ink }]}>다시 시도</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
